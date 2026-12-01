@@ -1,49 +1,72 @@
 {% extends "base.html" %}
 {% block title %}Sign in &mdash; Course Navigator{% endblock %}
 
-{# 1. AppHeader, signed-out state — UX-DR5, which gains this state with D-33 #}
-{% block who %}<span class="who dim">not signed in</span>{% endblock %}
+{# Story 1.5. The sign-in screen drops the app chrome and runs the campus
+   photograph full-bleed behind a single card, the way the Okta screen students
+   already pass through every morning does. The card itself is opaque surface,
+   so the form's contrast never depends on which photograph is behind it. #}
+{% block theme %}light{% endblock %}
+{% block body_class %}signin-page{% endblock %}
+{% block masthead %}{% endblock %}
 
 {% block content %}
 
-<h1>Sign in</h1>
+<div class="signin-card">
 
-{% if signed_out %}
-<div class="callout" role="status">
-  You are signed out.
+  {# Wordmark plate. The signed-out state UX-DR5 asks for lives on the line
+     under the card, since there is no header here to carry it. #}
+  <div class="signin-brand">
+    <span class="wordmark">Course Navigator</span>
+    <span class="wordmark-sub">New College &middot; The University of Alabama</span>
+  </div>
+
+  <div class="signin-body">
+    <h1>Sign in</h1>
+
+    {% if signed_out %}
+    <div class="callout" role="status">
+      You are signed out.
+    </div>
+    {% endif %}
+
+    {% if error %}
+    {# AC 3: one message for both halves. Naming which was wrong would let
+       someone discover which usernames exist by trying them. #}
+    <div class="callout gap" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('signin') }}" class="signin">
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+      <label for="username">Username</label>
+      <p class="field-hint">Your myBama username, without @crimson.ua.edu</p>
+      <input id="username" name="username" type="text" autocomplete="username"
+             autofocus required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password" required>
+
+      <button type="submit">Sign in</button>
+    </form>
+
+    <details class="demo-logins">
+      <summary>Demo logins</summary>
+      <table class="grid">
+        <tr><th>Username</th><th>Role</th><th>Password</th></tr>
+        <tr><td><code>dwhitfield</code></td><td class="role">advisor</td>
+            <td><code>navigator</code></td></tr>
+        <tr><td><code>jreyes</code></td><td class="role">student</td>
+            <td><code>navigator</code></td></tr>
+      </table>
+      <p class="note dim">Every seeded user signs in with this password.</p>
+    </details>
+  </div>
 </div>
-{% endif %}
 
-{% if error %}
-{# AC 3: one message for both halves. Naming which was wrong would let someone
-   discover which usernames exist by trying them. #}
-<div class="callout gap" role="alert">{{ error }}</div>
-{% endif %}
-
-<form method="post" action="{{ url_for('signin') }}" class="signin">
-  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-
-  <label for="username">Username</label>
-  <input id="username" name="username" type="text" autocomplete="username"
-         autofocus required>
-
-  <label for="password">Password</label>
-  <input id="password" name="password" type="password"
-         autocomplete="current-password" required>
-
-  <button type="submit">Sign in</button>
-</form>
-
-<details class="demo-logins">
-  <summary>Demo logins</summary>
-  <table class="grid">
-    <tr><th>Username</th><th>Role</th><th>Password</th></tr>
-    <tr><td><code>dwhitfield</code></td><td class="role">advisor</td>
-        <td><code>navigator</code></td></tr>
-    <tr><td><code>jreyes</code></td><td class="role">student</td>
-        <td><code>navigator</code></td></tr>
-  </table>
-  <p class="note dim">Every seeded user signs in with this password.</p>
-</details>
+<p class="signin-foot">
+  <span class="who">not signed in</span> &middot;
+  <span class="term">{{ term_label }}</span>
+</p>
 
 {% endblock %}

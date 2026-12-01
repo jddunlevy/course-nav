@@ -2,7 +2,11 @@
 {% block title %}{{ advisor.name }} &mdash; advisees{% endblock %}
 {% block who %}<span class="who">{{ advisor.name }} &middot; advisor</span>{% endblock %}
 {% block content %}
+<div class="panel panel-id">
 <h1>{{ advisor.name }}</h1>
+</div>
+
+<div class="panel">
 
 {# 16. AdviseeSearch — Story 7.6, UX-DR22. GET, so the query is in the URL and
    the result is reproducible by reopening it. Mirrors the phrase search at
@@ -19,9 +23,11 @@
   <a href="{{ url_for('advisor_view', advisor_id=advisor.advisor_id) }}">Show all</a>
 </p>
 {% endif %}
+</div>
 
 {% if summary %}
 {# 15. AdviseeRow — UX-DR19 #}
+<div class="panel scroll-x">
 <table class="grid">
   <tr><th>Student</th><th>Standing</th><th>Open</th><th>Requirements still open</th><th></th></tr>
   {% for row in summary %}
@@ -71,6 +77,7 @@
   </tr>
   {% endfor %}
 </table>
+</div>
 {% elif query %}
 {# 14. EmptyState — UX-DR18, FIFTH variant (Story 3.6 took it to four): a name
    search that matched none of this advisor's advisees. It states what the

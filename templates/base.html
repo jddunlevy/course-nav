@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="en">
+{# The signed-in app runs dark and the sign-in screen runs light, so the theme
+   is a block rather than a constant. The attribute is always written out
+   explicitly: `light` matches no rule and simply lands on the :root defaults,
+   which keeps the two states symmetrical to read. #}
+<html lang="en" data-theme="{% block theme %}dark{% endblock %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,8 +16,15 @@
       href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}app{% endblock %}">
 
+{# The masthead is a block, not a fixture: the sign-in screen is the one page
+   with no app chrome to wear (Story 1.5 — nothing is signed in yet, so there
+   is no record on screen for a header to name). Every other page inherits it
+   unchanged. There is no footer: the one line it carried was a standing
+   caption on every screen, which is a thing to read past rather than a thing
+   to read. #}
+{% block masthead %}
 {# 1. AppHeader — UX-DR5, now with a signed-out state (D-33, Story 1.5).
    `signed_in_user` is WHO IS SIGNED IN; the `who` block is WHOSE RECORD is on
    screen. They differ whenever an advisor acts on a student's behalf (FR29),
@@ -36,14 +47,12 @@
   {%- endif %}
   <span class="term">{{ term_label }}</span>
 </header>
+{% endblock %}
 {% block subheader %}{% endblock %}
 
 <main>
 {% block content %}{% endblock %}
 </main>
 
-<footer>
-  New College depth-study prototype
-</footer>
 </body>
 </html>

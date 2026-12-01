@@ -16,6 +16,8 @@
 /* ---------------------------------------------------------------- tokens */
 
 :root {
+  color-scheme: light;        /* the ground is light for everyone — see below */
+
   --crimson:       #872835;   /* sampled: DegreeWorks masthead   8.80:1 */
   --crimson-deep:  #6B1F10;   /* hover / active                 11.48:1 */
   --ink:           #2A2F3F;   /* sampled: Banner day boxes      13.32:1 */
@@ -45,28 +47,35 @@
 }
 
 /* Dark variant. DegreeWorks has none; losing the prototype's existing dark
- * mode would be a regression, so the palette is re-derived rather than dropped. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --crimson:      #E0919C;
-    --crimson-deep: #F0B6BE;
-    --ink:          #E6E7EC;
-    --ink-dim:      #A2A6B4;
-    --surface:      #1C1E23;
-    --surface-sunk: #24262C;
-    --page:         #141519;
-    --rule:         #32343B;
-    --rule-strong:  #474A54;
+ * mode would be a regression, so the palette is kept — but it is no longer
+ * wired to `prefers-color-scheme`. The registrar-grade direction this file
+ * opens with is a light document, and the sign-in photograph is a daylight
+ * photograph; letting the OS flip either one was giving two different products
+ * depending on whose laptop it ran on. Light is the default for everyone, and
+ * dark is opt-in: set `data-theme="dark"` on <html>. Nothing in the app sets
+ * it today — there is no theme control in the UX spec — so this palette is
+ * dormant rather than deleted, ready for the day one is specified. */
+:root[data-theme="dark"] {
+  --crimson:      #E0919C;
+  --crimson-deep: #F0B6BE;
+  --ink:          #E6E7EC;
+  --ink-dim:      #A2A6B4;
+  --surface:      #1C1E23;
+  --surface-sunk: #24262C;
+  --page:         #141519;
+  --rule:         #32343B;
+  --rule-strong:  #474A54;
 
-    --ok:           #6FCB8C;
-    --progress:     #7FB8EA;
-    --open:         #E89292;
-    --unknown:      #D4BD7E;
-    --ok-bg:        #1B2E22;
-    --progress-bg:  #1A2733;
-    --open-bg:      #2E1E1E;
-    --unknown-bg:   #2C2718;
-  }
+  --ok:           #6FCB8C;
+  --progress:     #7FB8EA;
+  --open:         #E89292;
+  --unknown:      #D4BD7E;
+  --ok-bg:        #1B2E22;
+  --progress-bg:  #1A2733;
+  --open-bg:      #2E1E1E;
+  --unknown-bg:   #2C2718;
+
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -90,10 +99,9 @@ body {
   gap: var(--sp-4);
   flex-wrap: wrap;
 }
-@media (prefers-color-scheme: dark) {
-  .masthead { background: #4A1620; color: #F7E9EB; }
-  .masthead .brand, .masthead a { color: #F7E9EB; }
-}
+[data-theme="dark"] .masthead { background: #4A1620; color: #F7E9EB; }
+[data-theme="dark"] .masthead .brand,
+[data-theme="dark"] .masthead a { color: #F7E9EB; }
 .masthead .brand {
   font: 600 17px/1.2 var(--serif);
   letter-spacing: .01em;
@@ -104,6 +112,19 @@ body {
 .masthead .spacer { flex: 1; }
 .masthead .who,
 .masthead .term { font-size: 13px; opacity: .92; }
+
+/* Anything sitting ON the crimson bar takes its colour from the bar, not from
+   the page tokens. `.signed-in` and `.signout` below are styled for a document
+   ground — --ink-dim on white, --crimson for the link. Left to those tokens up
+   here they come out dark-on-crimson and crimson-on-crimson: the sign-out
+   control was invisible. The old dark palette hid this by lightening --ink-dim
+   and --crimson, so the bug only ever showed on a light OS; with light now the
+   default for everyone (see the tokens at the top), it is everyone's bug. */
+.masthead .signed-in { color: rgba(255, 255, 255, .86); }
+.masthead .signed-in b { color: #fff; }
+.masthead .signed-in .role { color: rgba(255, 255, 255, .78); }
+.masthead .signout button { color: #fff; }
+.masthead .signout button:hover { color: rgba(255, 255, 255, .78); }
 
 .acting-as {
   background: var(--unknown-bg);
@@ -248,9 +269,7 @@ a:hover { color: var(--crimson-deep); }
   border-radius: var(--radius);
 }
 .search button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
-@media (prefers-color-scheme: dark) {
-  .search button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
-}
+[data-theme="dark"] .search button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
 
 /* The prerequisite screen sits on its own row under the phrase box. `.search`
    is a flex row whose `input { flex: 1 }` would otherwise stretch the checkbox
@@ -439,13 +458,6 @@ a:hover { color: var(--crimson-deep); }
 details { margin: var(--sp-3) 0; }
 summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 
-footer {
-  border-top: 1px solid var(--rule);
-  max-width: 1000px; margin: 0 auto;
-  padding: var(--sp-4);
-  color: var(--ink-dim); font-size: 13px;
-}
-
 /* Screen-reader-only label (UX-DR30) */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px;
@@ -525,3 +537,499 @@ footer {
   font: 13px var(--sans); color: var(--crimson); text-decoration: underline;
 }
 .signout button:hover { color: var(--ink); }
+
+/* ------------------------------- 20. Sign-in screen (Story 1.5, UX-DR5)
+ * The one screen with no app chrome: a campus photograph edge to edge and a
+ * single opaque card, matching the Okta screen students already pass through
+ * to reach myBama. Two rules keep it honest:
+ *   - The photograph is decoration only. Drop `signin-bg2.jpg` in and it
+ *     appears; leave the folder empty and the crimson ground below it carries
+ *     the screen unchanged (NFR4 — nothing on screen depends on an asset).
+ *   - Nothing readable sits on the photograph except the footer line, which
+ *     gets a scrim of its own. The form reads against --surface, always.
+ */
+
+.signin-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* The ground under the photograph, and the whole screen if it never loads. */
+  background-color: var(--crimson-deep);
+  isolation: isolate;
+}
+
+/* The photograph gets a layer of its own rather than riding on the body.
+ * Two reasons: a `background-image` cannot be transformed, so the slow drift
+ * below needs something that can be; and keeping it separate means the card
+ * sits perfectly still while the picture moves behind it. Fixed, so content
+ * that overflows a short window scrolls across a stationary photograph.
+ * Negative z-index inside the isolated parent puts it above the crimson
+ * fallback and below the form, with no stacking surprises elsewhere. */
+.signin-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgba(20, 12, 14, .22), rgba(20, 12, 14, .42)),
+                    url("img/signin-bg2.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform-origin: 50% 45%;
+  /* The resting frame. Motion is added on top of this by the scroll timeline
+     in section 21; with no scrolling, and on any engine without scroll-driven
+     animation, this is simply what the screen looks like. */
+  transform: scale(1.06);
+  will-change: transform;
+}
+
+[data-theme="dark"] .signin-page { background-color: #2A0E13; }
+[data-theme="dark"] .signin-page::before {
+  background-image: linear-gradient(rgba(10, 6, 8, .50), rgba(10, 6, 8, .66)),
+                    url("img/signin-bg2.jpg");
+}
+
+/* `main` is centred rather than top-aligned here, and keeps its own max-width
+   off: the card sets the measure. */
+.signin-page main {
+  flex: 1;
+  max-width: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-8) var(--sp-4) var(--sp-4);
+}
+
+.signin-card {
+  width: 100%;
+  max-width: 24rem;
+  background: var(--surface);
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .18), 0 12px 32px rgba(0, 0, 0, .22);
+  overflow: hidden;
+}
+
+.signin-brand {
+  text-align: center;
+  padding: var(--sp-6) var(--sp-4) var(--sp-4);
+  border-bottom: 1px solid var(--rule);
+}
+.signin-brand .wordmark {
+  display: block;
+  font: 600 21px/1.2 var(--serif);
+  letter-spacing: .01em;
+  color: var(--crimson);
+}
+.signin-brand .wordmark-sub {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: 11px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.signin-body { padding: var(--sp-6) var(--sp-6) var(--sp-6); }
+.signin-body h1 { font-size: 22px; margin-bottom: var(--sp-4); }
+.signin-body .callout { margin: 0 0 var(--sp-4); }
+
+/* The form itself (section 18) loses its left-aligned measure inside the card
+   and goes full width, button included — there is nothing else on the screen
+   to balance a short button against. */
+.signin-page .signin { max-width: none; margin: 0; gap: 0; }
+.signin-page .signin label { margin-top: var(--sp-4); }
+.signin-page .signin label:first-of-type { margin-top: 0; }
+.signin-page .signin input { margin-top: var(--sp-1); padding: 10px var(--sp-3); }
+.signin-page .signin .field-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.signin-page .signin button {
+  margin-top: var(--sp-6);
+  justify-self: stretch;
+  width: 100%;
+  font: 600 15px/1.4 var(--sans);
+  padding: 11px var(--sp-4);
+  cursor: pointer;
+  background: var(--crimson);
+  color: #fff;
+  border: 1px solid var(--crimson);
+  border-radius: 4px;
+}
+.signin-page .signin button:hover {
+  background: var(--crimson-deep);
+  border-color: var(--crimson-deep);
+}
+[data-theme="dark"] .signin-page .signin button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
+
+.signin-page .demo-logins {
+  margin: var(--sp-6) 0 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+.signin-page .demo-logins .grid { font-size: 13px; }
+.signin-page .demo-logins .grid td,
+.signin-page .demo-logins .grid th { padding: var(--sp-2); }
+
+/* The footer line is the only text on the photograph, so it carries its own
+   scrim rather than trusting whichever image is behind it. */
+.signin-foot {
+  margin: var(--sp-6) 0 0;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: 3px;
+  background: rgba(20, 12, 14, .45);
+  color: #F2EDEE;
+  font-size: 12px;
+  text-align: center;
+}
+.signin-foot .who, .signin-foot .term { color: inherit; opacity: .85; }
+
+@media (max-width: 640px) {
+  .signin-page main { padding: var(--sp-4) var(--sp-3); }
+  .signin-body { padding: var(--sp-4); }
+}
+
+/* --------------------------------------------- 21. Scroll response
+ * Motion here is driven by the scroll position, never by a clock. A timed
+ * animation moves while you are trying to read and cannot be stopped; this
+ * only moves when the reader moves it, at their speed, and reverses when they
+ * scroll back. It also costs no JavaScript and no scroll listener: the
+ * timelines below run on the compositor, so the movement cannot go choppy
+ * when the main thread is busy.
+ *
+ * Everything is wrapped twice:
+ *   - @supports, because Firefox and older Safari have no scroll timelines.
+ *     There is no fallback and none is wanted — those engines get the static
+ *     layout, which is the design as it stood before this section.
+ *   - prefers-reduced-motion, because scroll-linked parallax is a common
+ *     migraine and nausea trigger. Reduced motion gets no movement at all.
+ */
+
+/* Anchor jumps ease rather than teleport. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* The masthead now follows the page down. It is the only persistent way back
+   to the top of a long advisee list, and a header that leaves the screen is
+   most of what makes a page feel inert. */
+.masthead { position: sticky; top: 0; z-index: 20; }
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+
+    /* The photograph drifts and closes in as the page moves, which is what
+       gives the card the impression of floating above it. Scale never drops
+       below the 1.06 resting frame, so no pan can expose an edge. */
+    .signin-page::before {
+      animation: signin-parallax linear both;
+      animation-timeline: scroll(root block);
+    }
+
+    /* The bar earns a shadow once there is anything underneath it, and loses
+       it again at the top. A flat bar over scrolled content reads as a
+       screenshot; a lifted one reads as a surface. */
+    .masthead {
+      animation: masthead-lift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 96px;
+    }
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+
+    /* Cards settle as they come up into the viewport. The range ends well
+       before the element is centred, so a card is at rest by the time anyone
+       is actually reading it — this is peripheral movement, not a performance
+       the reader has to sit through. Anything already on screen at load
+       starts past the range, so nothing animates on arrival. */
+    .results > li,
+    .req {
+      animation: settle linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+@keyframes signin-parallax {
+  from { transform: scale(1.06) translate3d(0, 0, 0); }
+  to   { transform: scale(1.13) translate3d(0, -2.5%, 0); }
+}
+
+@keyframes masthead-lift {
+  from { box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+  to   { box-shadow: 0 2px 12px rgba(0, 0, 0, .20); }
+}
+
+@keyframes settle {
+  from { opacity: .55; transform: translateY(10px); }
+  to   { opacity: 1;   transform: none; }
+}
+
+/* ------------------------------------------ 22. Depth-study plan worksheet
+ * The student's own intentions, not the registrar's record, and styled to
+ * read that way: dashed edges where a RequirementCard is solid. The two are
+ * adjacent on the page and must never be mistaken for each other (D-22).
+ */
+
+.plan { margin: var(--sp-4) 0 var(--sp-6); }
+.plan > summary {
+  font: 600 15px/1.35 var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+}
+.plan > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+.plan > summary .dim { font-weight: 400; font-size: 14px; }
+
+.plan-halves {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr 1fr;
+  margin: var(--sp-3) 0;
+}
+
+.plan-half {
+  background: var(--surface);
+  border: 1px dashed var(--rule-strong);   /* dashed: a plan, not a record */
+  border-radius: var(--radius);
+  padding: var(--sp-3) var(--sp-4);
+}
+.plan-half.is-satisfied { background: var(--surface-sunk); }
+.plan-head { display: flex; align-items: baseline; gap: var(--sp-2); }
+.plan-name { font-weight: 600; flex: 1; }
+.plan-name .dim { font-weight: 400; font-size: 13px; }
+.plan-hours { font: 500 14px/1 var(--mono); white-space: nowrap; color: var(--ink-dim); }
+.plan-state { font-size: 13px; color: var(--ink-dim); margin: var(--sp-1) 0 0; }
+
+.plan-list {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) 0 0;
+  border-top: 1px solid var(--rule);
+}
+.plan-list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+  font-size: 14px;
+}
+/* UX-DR25 again: the title is the field a student scans for, so it wraps
+   rather than truncating, and the fixed-width columns sit either side of it. */
+.plan-title { flex: 1; min-width: 8ch; }
+.plan-credits { font: 500 13px var(--mono); color: var(--ink-dim); white-space: nowrap; }
+
+/* Styled down to a link, like the sign-out control: a row of Remove buttons
+   would out-shout the primary action below them. */
+.plan-remove { display: inline; margin: 0; }
+.plan-remove button {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: 13px var(--sans); color: var(--crimson); text-decoration: underline;
+}
+.plan-remove button:hover { color: var(--ink); }
+
+/* The add form is a single wrapping row: four short fields and a button.
+   Labels sit above their inputs so the prefix and number read as two fields
+   and not one split control. */
+/* One editor per box, closed by default: a plan is read far more often than
+   it is changed, and two open forms side by side made the section read as a
+   data-entry screen rather than a worksheet. */
+.plan-edit { margin: var(--sp-3) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--rule); }
+.plan-edit > summary {
+  font: 600 13px/1.4 var(--sans);
+  color: var(--crimson);
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+}
+.plan-edit > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+.plan-edit .callout { margin: var(--sp-2) 0; font-size: 13px; }
+.plan-edit > .note { margin-bottom: 0; }
+
+.plan-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-2) 0;
+}
+.plan-add label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-weight: 600;
+  font-size: 13px;
+}
+.plan-add label .dim { font-weight: 400; }
+.plan-add input {
+  font: 15px/1.4 var(--sans);
+  padding: 8px var(--sp-2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
+/* Row one is the three coded fields plus the button, each sized to what it
+   holds -- the width is itself a hint. Title takes the whole second row,
+   because a course title is the one field here that is not three characters
+   long and truncating it would defeat the point of recording it. */
+.plan-add .f-prefix { flex: 0 0 5.5rem; }
+.plan-add .f-number { flex: 0 0 5rem; }
+.plan-add .f-hours  { flex: 0 0 5rem; }
+.plan-add .f-title  { flex: 1 0 100%; order: 2; }
+.plan-add button    { order: 1; }
+.plan-add label input { width: 100%; }
+.plan-add input::placeholder { color: var(--ink-dim); }
+.plan-add input:invalid:not(:placeholder-shown) { border-color: var(--open); }
+.plan-add button {
+  font: 600 15px/1.4 var(--sans);
+  padding: 9px var(--sp-4);
+  cursor: pointer;
+  background: var(--crimson);
+  color: #fff;
+  border: 1px solid var(--crimson);
+  border-radius: var(--radius);
+}
+.plan-add button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
+[data-theme="dark"] .plan-add button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
+
+@media (max-width: 640px) {
+  .plan-halves { grid-template-columns: 1fr; }
+}
+
+/* ----------------------------------------- 23. Working depth study (D-22)
+ * A label the student owns, edited in place. Collapsed by default: the page
+ * header should read as a sentence, and this is changed once a term at most.
+ */
+
+.depth-study { margin: 0 0 var(--sp-4); }
+.depth-study > summary {
+  font-size: 14px;
+  color: var(--ink-dim);
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+}
+.depth-study > summary strong { color: var(--ink); font-weight: 600; }
+.depth-study > summary .dim { font-size: 13px; margin-left: var(--sp-1); }
+.depth-study > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+
+.depth-form { display: flex; gap: var(--sp-2); margin: var(--sp-2) 0 0; max-width: 32rem; }
+.depth-form input {
+  flex: 1;
+  font: 15px/1.4 var(--sans);
+  padding: 8px var(--sp-2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
+.depth-form input::placeholder { color: var(--ink-dim); }
+.depth-form button {
+  font: 600 14px/1.4 var(--sans);
+  padding: 8px var(--sp-4);
+  cursor: pointer;
+  background: var(--crimson);
+  color: #fff;
+  border: 1px solid var(--crimson);
+  border-radius: var(--radius);
+}
+.depth-form button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
+[data-theme="dark"] .depth-form button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
+
+/* ------------------------------------------- 24. Panels and the backdrop
+ * Every region of a signed-in page sits in a panel: one box, one subject.
+ * The page behind them is a photograph, so nothing is allowed to float on
+ * the picture unboxed -- text over a photograph is unreadable at some
+ * scroll position for someone, and a scrim strong enough to fix that would
+ * hide the photograph anyway.
+ *
+ * The panel is the OUTER box. The cards already inside it (requirement
+ * cards, plan halves, result rows) keep their solid --surface, so the
+ * nesting reads as section > item rather than as two competing frames.
+ */
+
+:root  { --panel: rgba(255, 255, 255, .88); --panel-rule: rgba(0, 0, 0, .10); }
+:root[data-theme="dark"] { --panel: rgba(22, 24, 29, .82); --panel-rule: rgba(255, 255, 255, .10); }
+
+.app { min-height: 100vh; background-color: var(--page); }
+
+/* Same construction as the sign-in backdrop: its own fixed layer, so it can
+   be transformed and so content scrolls across a stationary photograph. */
+.app::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgba(10, 8, 10, .55), rgba(10, 8, 10, .72)),
+                    url("img/explore-bg1-web.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform-origin: 50% 40%;
+  transform: scale(1.05);
+  will-change: transform;
+}
+:root:not([data-theme="dark"]) .app::before {
+  background-image: linear-gradient(rgba(250, 250, 250, .70), rgba(250, 250, 250, .82)),
+                    url("img/explore-bg1-web.jpg");
+}
+
+/* The dashboard answers to scroll on the same terms the sign-in screen does
+   (section 21): compositor-driven, reversible, and off entirely for anyone
+   who has asked for less motion. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .app::before {
+      animation: app-parallax linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes app-parallax {
+  from { transform: scale(1.05) translate3d(0, 0, 0); }
+  to   { transform: scale(1.12) translate3d(0, -2%, 0); }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-rule);
+  border-radius: 12px;
+  padding: var(--sp-4);
+  margin: 0 0 var(--sp-4);
+  /* Frosted rather than opaque: the photograph stays present as a colour
+     behind the content without ever competing with it for legibility. */
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+.panel > :first-child { margin-top: 0; }
+.panel > :last-child { margin-bottom: 0; }
+
+/* A panel is already a box; the headings inside it do not need a rule under
+   them as well. */
+.panel > h2 {
+  margin: 0 0 var(--sp-3);
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 18px;
+}
+
+/* The identity panel: name, standing, and the depth study, in that order and
+   nothing else. */
+.panel-id h1 { margin-bottom: var(--sp-1); }
+.panel-id .note { margin: 0 0 var(--sp-2); }
+
+/* Panels replace the <details> margin collapse these sections used to rely
+   on, and a details-as-panel keeps its summary flush with the panel edge. */
+details.panel { padding: var(--sp-3) var(--sp-4); }
+details.panel > summary { padding: 0; }
+details.panel[open] > summary { margin-bottom: var(--sp-2); }
+
+@media (max-width: 640px) {
+  .panel { padding: var(--sp-3); border-radius: 10px; }
+}

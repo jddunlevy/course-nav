@@ -9,12 +9,13 @@ every route but the sign-in page requires a session. AR16 is reversed.
 
 import os
 
-from flask import (Flask, abort, g, redirect, render_template, request,
+from flask import (Flask, abort, flash, g, redirect, render_template, request,
                    url_for)
 
 import auth
 import config
 import db
+import plan
 import rank
 import rank_llm
 
@@ -31,6 +32,26 @@ RANKER = os.environ.get("NAVIGATOR_RANKER", "auto")
 # display cut, so this cap is applied to what comes BACK from the reranker.
 DISPLAY_LIMIT = 40
 
+# The phrase box's placeholder is the student's three most recent searches.
+# These stand in before they have made any -- three plausible depth studies,
+# chosen to show the SHAPE of a phrase (a subject area in plain words) rather
+# than to suggest what to study. D-17 is why they are examples and not
+# autocomplete: students cannot describe what fits, and a dropdown of real
+# vocabulary would put words in their mouth. A greyed example does not.
+DEFAULT_PHRASES = ("environmental policy", "cognitive science", "urban planning")
+
+# One recent phrase can be a 120-character depth-study label (the requirement
+# links search it), and three of those make an unreadable placeholder.
+PLACEHOLDER_PHRASE_MAX = 32
+
+
+def phrase_placeholder(recent):
+    phrases = [r["phrase"] for r in recent][:3] or list(DEFAULT_PHRASES)
+    return "e.g. " + ", ".join(
+        p if len(p) <= PLACEHOLDER_PHRASE_MAX
+        else p[:PLACEHOLDER_PHRASE_MAX - 1].rstrip() + "…"
+        for p in phrases)
+
 app = Flask(__name__)
 # Read at import, not lazily: a missing or default secret must stop the process
 # rather than surface later as a forgeable session (Story 1.5, AC 5). config
@@ -40,6 +61,12 @@ app.secret_key = config.secret_key()
 # Everything else requires a session. `static` is exempt or the sign-in page
 # renders unstyled; `signin` is exempt or there is no way in.
 PUBLIC_ENDPOINTS = {"static", "signin"}
+
+# The plan table is added to an existing database here rather than by a
+# rebuild -- see db.PLANNED_COURSE_DDL. Once, at import, not per request.
+with db.connect() as _conn:
+    db.ensure_plan_table(_conn)
+_conn.close()
 
 _index = None
 
@@ -211,6 +238,123 @@ def advisor_student_view(advisor_id, student_id):
     return _results_page(student_id, viewer_role="advisor", advisor_id=advisor_id)
 
 
+# ---------------------------------------------------------------------------
+# Depth-study plan
+# ---------------------------------------------------------------------------
+#
+# Both routes are POST. They change a record, and a GET that writes fires from
+# a prefetch or an <img src>, exactly as Story 1.7 argued for sign-out.
+#
+# Authorisation is the same `current_may_view_student` the read routes use, so
+# an advisor of record can edit a plan while acting for their advisee (FR29)
+# and nobody else can. abort(404) rather than 403, matching Story 1.6: a 403
+# would confirm the student exists.
+
+
+def _plan_return(student_id):
+    """Back to the page the form was posted from.
+
+    `back` is honoured only when it is a same-site relative path -- the same
+    rule the sign-in `next` field follows, and for the same reason: without
+    it the field is an open redirect. Falls back to the student's own view,
+    which is where a student posting from their own page would land anyway.
+    """
+    back = request.form.get("back") or ""
+    if back.startswith("/") and not back.startswith("//"):
+        return redirect(back)
+    return redirect(url_for("student_view", student_id=student_id))
+
+
+# The working depth-study label is editable by the student and by their
+# advisor of record -- the same pair the plan routes allow, because deciding a
+# depth study is the conversation those two have. It is free text by design
+# (D-22): there is no controlled vocabulary to pick from, and ranking reads
+# the typed phrase rather than this label, so a wrong value here misleads a
+# reader but cannot corrupt a result.
+DEPTH_STUDY_MAX = 120
+
+
+@app.route("/student/<int:student_id>/depth-study", methods=["POST"])
+def depth_study_edit(student_id):
+    if not auth.current_may_view_student(student_id):
+        abort(404)
+    label = (request.form.get("depth_study_label") or "").strip()
+    if len(label) > DEPTH_STUDY_MAX:
+        flash("A working depth study is at most %d characters. That one is %d."
+              % (DEPTH_STUDY_MAX, len(label)), "depth")
+        return _plan_return(student_id)
+    conn = db.connect()
+    try:
+        db.set_depth_study(conn, student_id, label)
+    finally:
+        conn.close()
+    return _plan_return(student_id)
+
+
+@app.route("/student/<int:student_id>/plan", methods=["POST"])
+def plan_add(student_id):
+    if not auth.current_may_view_student(student_id):
+        abort(404)
+    # Which box the form was posted from, so an error reopens that box and
+    # not the other one. Unknown values fall back to the section-level
+    # channel rather than being trusted into a category name.
+    box = request.form.get("division")
+    if box not in ("upper", "lower"):
+        box = None
+    channel = "plan:%s" % box if box else "plan"
+
+    conn = db.connect()
+    try:
+        subject = request.form.get("subject")
+        number = request.form.get("course_number")
+        # The catalogue is consulted for BOTH hours and title, but it only
+        # ever fills a blank: a student planning against a different catalog
+        # year must be able to overrule the one term this database holds.
+        catalog = None
+        if subject and number:
+            catalog = db.catalog_course(conn, subject.strip(), number.strip())
+        entry, error = plan.parse_entry(
+            subject, number, request.form.get("title"),
+            request.form.get("hours"),
+            catalog_hours=catalog["credits"] if catalog else None)
+        if error:
+            flash(error, channel)
+            return _plan_return(student_id)
+        # The form lives inside one of the two boxes, so it is making a claim
+        # about what goes in it. Filing a 100-level course under the Upper
+        # division box would be silently correct -- the division is derived
+        # from the number either way -- and silently not what was asked for.
+        if box and entry["division"] != box:
+            flash("%s %s is a %s-division course. Add it from the %s division "
+                  "box." % (entry["subject"], entry["course_number"],
+                            entry["division"], entry["division"]), channel)
+            return _plan_return(student_id)
+        if not entry["title"] and catalog:
+            entry["title"] = catalog["title"]
+        _, error = db.add_planned_course(conn, student_id, entry)
+        if error:
+            flash(error, channel)
+    finally:
+        conn.close()
+    return _plan_return(student_id)
+
+
+@app.route("/student/<int:student_id>/plan/<int:plan_id>/delete",
+           methods=["POST"])
+def plan_delete(student_id, plan_id):
+    if not auth.current_may_view_student(student_id):
+        abort(404)
+    conn = db.connect()
+    try:
+        # A plan_id that is not this student's deletes nothing and says so,
+        # rather than reporting a success that did not happen.
+        if not db.delete_planned_course(conn, student_id, plan_id):
+            flash("That course is not in the plan.", "plan")
+    finally:
+        conn.close()
+    return _plan_return(student_id)
+
+
 def _results_page(student_id, viewer_role, advisor_id=None):
     conn = db.connect()
     student = db.get_student(conn, student_id)
@@ -219,6 +363,9 @@ def _results_page(student_id, viewer_role, advisor_id=None):
 
     outstanding = db.outstanding_buckets(conn, student_id)
     numeric = db.numeric_progress(conn, student_id)
+    # D-22: read and displayed, never fed to ranking or requirement closure.
+    planned = db.planned_courses(conn, student_id)
+    plan_progress = plan.progress(planned)
     phrase = (request.args.get("q") or "").strip()
     # Story 1.6 scoped records, not search controls: the screen is a property of
     # the query, so both roles get it from the one handler they share.
@@ -316,17 +463,33 @@ def _results_page(student_id, viewer_role, advisor_id=None):
     recent = conn.execute("""
         SELECT phrase, MAX(created_at) AS created_at
         FROM search_request WHERE student_id = ?
-        GROUP BY phrase ORDER BY MAX(request_id) DESC LIMIT 5
+        GROUP BY phrase ORDER BY MAX(request_id) DESC LIMIT 3
     """, (student_id,)).fetchall()
     conn.close()
 
     return render_template(
         "results.html", student=student, outstanding=outstanding,
         numeric=numeric, phrase=phrase, groups=groups, counts=groups["counts"],
-        recent=recent,
+        plan=plan_progress, planned=planned,
+        recent=recent, phrase_placeholder=phrase_placeholder(recent),
         matched=matched, meta=meta, viewer_role=viewer_role, advisor_id=advisor_id,
         term_label=TERM_LABEL, no_prereq=no_prereq, n_prereq_hidden=n_prereq_hidden,
         req=req, n_req_hidden=n_req_hidden)
+
+
+@app.template_filter("hours")
+def hours(value):
+    """3.0 -> "3", 4.5 -> "4.5".
+
+    Credits are REAL because half-hour courses exist, but almost every course
+    is a whole number and "3.0 hr" reads like a measurement. %g drops the
+    trailing zero without rounding the halves away -- which `|round|int`,
+    the obvious Jinja spelling, silently does.
+    """
+    try:
+        return "%g" % float(value)
+    except (TypeError, ValueError):
+        return value
 
 
 @app.template_filter("meeting")

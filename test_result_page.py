@@ -71,7 +71,10 @@ def rowsof(body):
 def lists(h):
     """ranked / uncertain / browse row lists, located positionally in the HTML."""
     out = {"ranked": None, "uncertain": None, "browse": None}
-    browse_at = h.find('<details class="browse">')
+    # Prefix match, not the whole attribute: this element has picked up a
+    # second class before (`browse panel`) and an exact-string locator turns
+    # a styling change into a phantom "0 rows rendered" failure.
+    browse_at = h.find('<details class="browse')
     for m in OL.finditer(h):
         unranked, body = m.group(1), m.group(2)
         rows = rowsof(body)
@@ -205,7 +208,7 @@ check("C6", "the per-row flag still exists for any list that shows such a row",
 print("=" * 108)
 print("C7  browse list headed as requirement-closing, not as a phrase result")
 # The browse <summary>, not the "Hours totals" one that appears earlier.
-bsec = h2[h2.find('<details class="browse">'):]
+bsec = h2[h2.find('<details class="browse'):]   # prefix match -- see lists()
 summ = re.search(r"<summary>(.*?)</summary>", bsec, re.S)
 stext = " ".join(re.sub(r"<[^>]+>", " ", summ.group(1)).split()) if summ else ""
 check("C7", "headed as closing outstanding requirements",
@@ -359,6 +362,38 @@ missing = {k: sum(1 for r in rows if k not in r) for k in need}
 check("X2", "every field the row macro reads is on every ranker row",
       not any(missing.values()), "%d rows, missing=%s"
       % (len(rows), {k: v for k, v in missing.items() if v} or "none"))
+
+# ---------------------------------------------------------------------------
+# P1  The phrase box's placeholder carries the recent searches
+# ---------------------------------------------------------------------------
+# Recent searches used to be a row of links under the box. They are now the
+# placeholder inside it, which means the thing worth checking changed: not
+# that the links work, but that the placeholder is built from real history,
+# caps at three, and falls back to examples rather than rendering "e.g. ".
+ph = appmod.phrase_placeholder
+check("P1", "no history falls back to three examples",
+      ph([]) == "e.g. environmental policy, cognitive science, urban planning",
+      ph([]))
+check("P1", "history replaces the examples",
+      ph([{"phrase": "marine ecology"}]) == "e.g. marine ecology",
+      ph([{"phrase": "marine ecology"}]))
+many = [{"phrase": "one"}, {"phrase": "two"}, {"phrase": "three"},
+        {"phrase": "four"}]
+check("P1", "at most three phrases are shown",
+      ph(many).count(",") == 2, ph(many))
+# A requirement link searches the depth-study label, so a 120-character label
+# becomes a recent phrase. Three of those would run off the input.
+long_one = ph([{"phrase": "x" * 80}])
+check("P1", "an over-long phrase is truncated, not left to overflow",
+      len(long_one) < 45 and long_one.endswith("…"), long_one)
+# And the row of links is actually gone, rather than both existing.
+_c = appmod.app.test_client()
+_c.post("/signin", data={"username": "jreyes", "password": "navigator"})
+_page = _c.get("/student/1").get_data(as_text=True)
+check("P1", "the Recent: link row is gone", "Recent:" not in _page,
+      "placeholder only")
+check("P1", "and the placeholder is on the box",
+      'placeholder="e.g. ' in _page, "present")
 
 print("=" * 108)
 print("%d passed, %d failed" % (len(PASS), len(FAIL)))

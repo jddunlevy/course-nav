@@ -286,3 +286,38 @@ CREATE INDEX idx_offattr_bucket     ON offering_attribute(bucket_id);
 CREATE INDEX idx_completed_student  ON completed_course(student_id);
 CREATE INDEX idx_rec_request        ON recommendation(request_id);
 CREATE INDEX idx_student_advisor    ON student(advisor_id);
+
+-- ---------------------------------------------------------------------------
+-- Depth-study plan
+-- ---------------------------------------------------------------------------
+
+-- What a student INTENDS to count toward the depth study, typed by hand.
+--
+-- Deliberately not a foreign key into `course`. A plan names courses that may
+-- be transfer credit, a different catalog year, or simply not offered in the
+-- one term this database holds; rejecting those would break the worksheet
+-- exactly when a student is planning furthest ahead. subject and
+-- course_number are free text validated by SHAPE instead (plan.py), which is
+-- the same trade `completed_course` already makes for the same reason.
+--
+-- `division` is NOT stored: it is a pure function of course_number
+-- (100-299 lower, 300-499 upper) and storing it would create a second place
+-- for the answer to live and drift.
+--
+-- D-22 still holds. This is the student's own working plan, and nothing in
+-- ranking or requirement closure reads this table.
+CREATE TABLE planned_course (
+    plan_id       INTEGER PRIMARY KEY,
+    student_id    INTEGER NOT NULL REFERENCES student(student_id),
+    subject       TEXT NOT NULL,          -- 2-4 letters, stored upper case
+    course_number TEXT NOT NULL,          -- exactly 3 digits, 100-499
+    title         TEXT,                   -- optional: students may not know it
+    credits       REAL NOT NULL,
+    -- Which of the two answers the hours came from, so the page can show the
+    -- student when it filled a number in for them and when they typed it.
+    hours_source  TEXT NOT NULL CHECK (hours_source IN ('catalog', 'student')),
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    -- One row per course per student: adding GEO 101 twice is a mistake, not
+    -- six hours.
+    UNIQUE (student_id, subject, course_number)
+);

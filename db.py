@@ -260,3 +260,120 @@ def save_search(conn, student_id, actor_user_id, term, phrase, groups):
                     " VALUES (?, ?)", (rec_id, b["bucket_id"]))
     conn.commit()
     return request_id
+
+
+# ---------------------------------------------------------------------------
+# Depth-study plan
+# ---------------------------------------------------------------------------
+
+# Kept as DDL here as well as in schema.sql so an existing navigator.db gains
+# the table without a rebuild. ingest.py --reset is a 14 MB, multi-minute job
+# and nobody should have to run it to try a planning worksheet.
+PLANNED_COURSE_DDL = """
+CREATE TABLE IF NOT EXISTS planned_course (
+    plan_id       INTEGER PRIMARY KEY,
+    student_id    INTEGER NOT NULL REFERENCES student(student_id),
+    subject       TEXT NOT NULL,
+    course_number TEXT NOT NULL,
+    title         TEXT,
+    credits       REAL NOT NULL,
+    hours_source  TEXT NOT NULL CHECK (hours_source IN ('catalog', 'student')),
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (student_id, subject, course_number)
+)
+"""
+
+
+def ensure_plan_table(conn):
+    """Idempotent. Called once at app start, not per request."""
+    conn.execute(PLANNED_COURSE_DDL)
+    conn.commit()
+
+
+def catalog_course(conn, subject, course_number):
+    """Title and typical hours for a course, or None if it is not loaded.
+
+    Hours live on the OFFERING, not the course, because Banner carries them
+    per section -- and a handful of courses are variable-credit, so the same
+    course_id has several. The most common value is the honest answer to
+    "what is this course worth"; MAX would quietly promote every variable
+    course to its ceiling.
+
+    Zero-credit sections are excluded before the vote. In Banner a 0.0 is a
+    lab, discussion or recitation component rather than a course worth no
+    hours, and for 62 of the loaded courses those components OUTNUMBER the
+    real sections -- GEO 101 has 45 at 0.0 against 8 at 4.0, so a plain
+    popularity vote returns zero and the plan silently counts the course for
+    nothing. Where every section is 0.0 the answer is NULL, which sends the
+    student to the hours field instead of inventing a number.
+    """
+    row = conn.execute("""
+        SELECT c.title,
+               (SELECT o.credits
+                  FROM course_offering o
+                 WHERE o.course_id = c.course_id AND o.credits > 0
+                 GROUP BY o.credits
+                 ORDER BY COUNT(*) DESC, o.credits DESC
+                 LIMIT 1) AS credits
+          FROM course c
+         WHERE c.subject = ? AND c.course_number = ?
+    """, (subject.upper(), course_number)).fetchone()
+    return row
+
+
+def planned_courses(conn, student_id):
+    """The student's plan, oldest first -- the order they built it in."""
+    return conn.execute("""
+        SELECT * FROM planned_course
+         WHERE student_id = ?
+         ORDER BY plan_id
+    """, (student_id,)).fetchall()
+
+
+def add_planned_course(conn, student_id, entry):
+    """Insert one validated entry. Returns (plan_id, error).
+
+    The duplicate check is the UNIQUE constraint, caught rather than
+    pre-queried: a SELECT-then-INSERT is a race, and this one is cheap to let
+    the database settle.
+    """
+    try:
+        cur = conn.execute("""
+            INSERT INTO planned_course
+                (student_id, subject, course_number, title, credits, hours_source)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (student_id, entry["subject"], entry["course_number"],
+              entry["title"], entry["credits"], entry["hours_source"]))
+        conn.commit()
+        return cur.lastrowid, None
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        return None, ("%s %s is already in the plan."
+                      % (entry["subject"], entry["course_number"]))
+
+
+def delete_planned_course(conn, student_id, plan_id):
+    """Remove one row. student_id is in the WHERE clause, not just the URL:
+    without it, any plan_id would delete any student's row."""
+    cur = conn.execute("""
+        DELETE FROM planned_course WHERE plan_id = ? AND student_id = ?
+    """, (plan_id, student_id))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def set_depth_study(conn, student_id, label):
+    """Write the working depth-study label. Returns True if a row changed.
+
+    D-22 holds: this is a free-text working label, not a controlled value.
+    There is no vocabulary to validate against and ranking never reads it --
+    it reads the typed phrase -- so the only rules are a trim and a length
+    cap. An empty string clears it back to "not recorded" rather than
+    storing a blank, so the page has one way to say "nothing here".
+    """
+    label = (label or "").strip() or None
+    cur = conn.execute("""
+        UPDATE student SET depth_study_label = ? WHERE student_id = ?
+    """, (label, student_id))
+    conn.commit()
+    return cur.rowcount > 0

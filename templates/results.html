@@ -107,12 +107,43 @@
 
 {% block content %}
 
+<div class="panel panel-id">
 <h1>{{ student.name }}</h1>
 <p class="note">
-  {{ student.classification }} &middot; advisor {{ student.advisor_name or '—' }}<br>
-  Working depth study: <strong>{{ student.depth_study_label or 'not recorded' }}</strong>
+  {{ student.classification }} &middot; advisor {{ student.advisor_name or '—' }}
 </p>
 
+{# The working depth study is editable by whoever is allowed on this page --
+   the student, or their advisor of record acting for them (FR29). It stays
+   collapsed so the header reads as a sentence until someone wants to change
+   it, and the current value is in the summary, not hidden behind the toggle.
+
+   D-22: free text, no vocabulary, and the word "working" stays in the label
+   because that is exactly what it is. #}
+{% set depth_errors = get_flashed_messages(category_filter=['depth']) %}
+<details class="depth-study"{% if depth_errors %} open{% endif %}>
+  <summary>
+    Working depth study:
+    <strong>{{ student.depth_study_label or 'not recorded' }}</strong>
+    <span class="dim">edit</span>
+  </summary>
+  {% for message in depth_errors %}
+  <div class="callout gap" role="alert">{{ message }}</div>
+  {% endfor %}
+  <form method="post" class="depth-form"
+        action="{{ url_for('depth_study_edit', student_id=student.student_id) }}">
+    <input type="hidden" name="back" value="{{ request.full_path if request.query_string else request.path }}">
+    <label class="visually-hidden" for="depth-study-label">Working depth study</label>
+    <input id="depth-study-label" name="depth_study_label" type="text"
+           maxlength="120" autocomplete="off"
+           value="{{ student.depth_study_label or '' }}"
+           placeholder="e.g. cognitive science, environmental policy">
+    <button type="submit">Save</button>
+  </form>
+</details>
+</div>
+
+<div class="panel">
 <h2>What are you interested in?</h2>
 
 {# 7. PhraseInput — UX-DR11. No autocomplete: D-17 says students cannot
@@ -122,8 +153,12 @@
      callout below is the only way out of it. #}
   {% if req %}<input type="hidden" name="req" value="{{ req.code }}">{% endif %}
   <label class="visually-hidden" for="q">Interest phrase</label>
+  {# The placeholder IS the recent-search list: the student's last three
+     phrases, or three examples before they have made any. It replaced a row
+     of links under the box -- the same information, in the one place the
+     student is already looking. #}
   <input id="q" type="text" name="q" value="{{ phrase }}" autofocus autocomplete="off"
-         placeholder="e.g. rockets and propulsion, climate policy, storytelling">
+         placeholder="{{ phrase_placeholder }}">
   <button type="submit">Rank sections</button>
   {# The label says "listed", not "without prerequisites", and it says so
      deliberately. The screen is prose matching over Banner's sectionText and
@@ -136,17 +171,139 @@
     Hide courses with a <strong>listed</strong> prerequisite
   </label>
 </form>
-{% if recent %}
-<p class="note dim">Recent:
-  {% for r in recent %}<a href="?q={{ r.phrase|urlencode }}{% if no_prereq %}&amp;no_prereq=1{% endif %}">{{ r.phrase }}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}
-</p>
-{% endif %}
+</div>
+
+{# ------------------------------------------------- Depth-study plan
+   The student's own worksheet: what they intend to count, against the two
+   targets. Collapsed like the requirements below it, but the summary carries
+   both totals, so the numbers are readable without opening anything.
+
+   Each half owns its own add form, behind its own Edit toggle. The two
+   targets are separate decisions and get separate controls -- and a form
+   that lives inside the Upper division box is making a promise about what
+   goes in it, which is why plan_add() refuses a 100-level course posted
+   from here rather than quietly filing it in the other box.
+
+   D-22: this is an intention, not a record. It never touches ranking or
+   requirement closure, and the wording below says "plan" throughout so it
+   cannot be mistaken for what DegreeWorks has actually credited. #}
+{% set plan_errors = get_flashed_messages(category_filter=['plan']) %}
+<details class="plan panel"{% if planned or plan_errors %} open{% endif %}>
+  <summary>Depth-study plan
+    <span class="dim">&mdash;
+      {{ plan.upper.done|hours }}/{{ plan.upper.range_label }} upper
+      &middot;
+      {{ plan.lower.done|hours }}/{{ plan.lower.range_label }} lower
+    </span>
+  </summary>
+
+  {# Errors with no box of their own -- a failed remove, mostly. #}
+  {% for message in plan_errors %}
+  <div class="callout gap" role="alert">{{ message }}</div>
+  {% endfor %}
+
+  <div class="plan-halves">
+    {% for key, label, hint, pattern in [
+         ('upper', 'Upper division', '300–499', '[34][0-9]{2}'),
+         ('lower', 'Lower division', '100–299', '[12][0-9]{2}')] %}
+    {% set half = plan[key] %}
+    {# Each box reopens its own editor when its own add was rejected. #}
+    {% set box_errors = get_flashed_messages(category_filter=['plan:' ~ key]) %}
+    <section class="plan-half {{ 'is-satisfied' if half.satisfied }}"
+             aria-label="{{ label }}: {{ half.done|hours }} of {{ half.range_label }} hours planned">
+      <div class="plan-head">
+        <span class="plan-name">{{ label }} <span class="dim">{{ hint }}</span></span>
+        <span class="plan-hours">{{ half.done|hours }}/{{ half.range_label }} hr</span>
+      </div>
+      {# Never colour alone (UX-DR27): a glyph and a word carry every state. #}
+      <p class="plan-state">
+        {% if half.over %}
+        <span class="mark is-unknown">△</span> Complete, {{ half.over|hours }} hr over the {{ half.maximum }} that can count
+        {% elif half.satisfied %}
+        <span class="mark is-complete">●</span> Complete
+        {% elif half.done %}
+        <span class="mark is-progress">◐</span> {{ half.remaining|hours }} hr still to plan
+        {% else %}
+        <span class="mark is-open">○</span> Nothing planned yet
+        {% endif %}
+      </p>
+
+      {% if half.rows %}
+      <ul class="plan-list">
+        {% for c in half.rows %}
+        <li>
+          <span class="r-code">{{ c.subject }} {{ c.course_number }}</span>
+          <span class="plan-title">{{ c.title or 'title not recorded' }}</span>
+          <span class="plan-credits">{{ c.credits|hours }} hr{% if c.hours_source == 'catalog' %}<abbr title="Hours from the {{ term_label }} catalogue">*</abbr>{% endif %}</span>
+          {# A POST, for the same reason sign-out is one. #}
+          <form method="post" class="plan-remove"
+                action="{{ url_for('plan_delete', student_id=student.student_id, plan_id=c.plan_id) }}">
+            <input type="hidden" name="back" value="{{ request.full_path if request.query_string else request.path }}">
+            <button type="submit" aria-label="Remove {{ c.subject }} {{ c.course_number }} from the plan">Remove</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <details class="plan-edit"{% if box_errors %} open{% endif %}>
+        <summary>Edit</summary>
+
+        {% for message in box_errors %}
+        <div class="callout gap" role="alert">{{ message }}</div>
+        {% endfor %}
+
+        <form method="post" class="plan-add"
+              action="{{ url_for('plan_add', student_id=student.student_id) }}">
+          <input type="hidden" name="back" value="{{ request.full_path if request.query_string else request.path }}">
+          {# Which box this came from. The server checks the typed number
+             against it rather than trusting it to be right. #}
+          <input type="hidden" name="division" value="{{ key }}">
+
+          {# Each input is nested in its own label so the pair is a single
+             flex item. As siblings they wrapped independently, and inside a
+             half-width card the Title field broke onto the row below its
+             own label. #}
+          <label for="plan-subject-{{ key }}" class="f-prefix">Prefix
+            <input id="plan-subject-{{ key }}" name="subject" type="text" required
+                   pattern="[A-Za-z]{2,4}" maxlength="4"
+                   autocomplete="off" placeholder="GEO"
+                   title="Two to four letters">
+          </label>
+
+          <label for="plan-number-{{ key }}" class="f-number">Number
+            <input id="plan-number-{{ key }}" name="course_number" type="text" required
+                   pattern="{{ pattern }}" maxlength="3"
+                   inputmode="numeric" autocomplete="off"
+                   placeholder="{{ hint[:3] }}"
+                   title="Three digits, {{ hint }}">
+          </label>
+
+          <label for="plan-hours-{{ key }}" class="f-hours">Hours <span class="dim">opt.</span>
+            <input id="plan-hours-{{ key }}" name="hours" type="text"
+                   inputmode="decimal" autocomplete="off" placeholder="3"
+                   title="Leave blank to use the catalogue">
+          </label>
+
+          <label for="plan-title-{{ key }}" class="f-title">Title <span class="dim">optional</span>
+            <input id="plan-title-{{ key }}" name="title" type="text" autocomplete="off"
+                   placeholder="from the catalogue if blank">
+          </label>
+
+          <button type="submit">Add</button>
+        </form>
+      </details>
+    </section>
+    {% endfor %}
+  </div>
+
+</details>
 
 {# Requirements live below the search and closed by default: the phrase box is
    what the student came for, and this is the reference material they open
    when a result raises a question. #}
 {% set n_open = outstanding|rejectattr('satisfied')|list|length %}
-<details class="reqs">
+<details class="reqs panel">
   <summary>Outstanding requirements
     <span class="dim">&mdash; {{ n_open }} open</span>
   </summary>
@@ -228,6 +385,7 @@
    without them. #}
 {% set browse_rows = groups.requirement_only | rejectattr('flag', 'equalto', 'topic_uncertain') | list %}
 
+<div class="panel panel-results">
 <h2>
   {{ counts.relevant }} course{{ 's' if counts.relevant != 1 }} fit &ldquo;{{ phrase }}&rdquo;
   {%- if counts.relevant > groups.relevant|length %}
@@ -268,6 +426,7 @@
     {%- else %} No reranking credential configured.{% endif %}
   {%- endif %}
 </p>
+</div>
 
 {# ---- Ranked: fit to the phrase. One list, dual fit badged in place. ---- #}
 {% if groups.relevant %}
@@ -296,7 +455,7 @@
    what it is. Collapsed because it is long, labelled because it is not a search
    result, and its summary states shown against true (pre-cap) total. #}
 {% if browse_rows %}
-<details class="browse"{% if req %} open{% endif %}>
+<details class="browse panel"{% if req %} open{% endif %}>
   <summary>
     {% if req %}Courses that close {{ req.name }}
     {%- else %}Courses that close your outstanding requirements{% endif %}

@@ -161,7 +161,14 @@ check("label says LISTED, not 'without prerequisites'",
       "<strong>listed</strong> prerequisite" in screened, True)
 check("the screen reduces the headline count", total(screened) <= total(plain), True)
 check("the screen does not empty the page", total(screened) > 0, True)
-check("recent-phrase links carry the toggle", "no_prereq=1" in screened, True)
+# The row of recent-phrase links this used to check is gone: recent searches
+# are now the phrase box's placeholder, and a placeholder is not a link. The
+# toggle therefore survives a RESUBMIT (the checkbox is inside the GET form,
+# and its checked state is asserted above) but no longer survives re-running
+# an earlier phrase, because there is no longer anything to click. Nothing
+# else on the page carries no_prereq in a URL, so asserting that string would
+# now be asserting an accident.
+check("the recent-phrase link row is gone", "Recent:" in screened, False)
 
 # Students reach the same handler by a different route, so the control must be
 # there too -- that was the whole of the ask.
