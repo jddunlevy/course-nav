@@ -151,18 +151,12 @@
   {% for message in depth_errors %}
   <div class="callout gap" role="alert">{{ message }}</div>
   {% endfor %}
-  {# The product said "depth study" five times on this page and defined it
-     nowhere. A freshman arriving with the field empty is being asked to
-     supply the one thing nothing explains -- and D-17 is precisely that
-     students cannot describe what fits, so leaving the term undefined asks
-     them to do the hard half unaided. It goes inside the toggle because that
-     is where someone who does not know what to type will open. #}
-  <p class="note dim">
-    The subject you want your upper-level courses to add up to, in your own
-    words &mdash; a few words, not a major. It is what your search is ranked
-    against, and you can change it whenever your thinking changes. Nothing is
-    decided by what you put here.
-  </p>
+  {# There was a paragraph here defining "depth study" -- the subject your
+     upper-level courses add up to, in your own words, a few words not a
+     major. It is gone: New College students and their advisors use the term
+     daily, and explaining it to them put a block of instruction above the
+     one field this disclosure exists to edit. The placeholder below carries
+     the only hint still needed, which is the SHAPE of an answer. #}
   <form method="post" class="depth-form"
         action="{{ url_for('depth_study_edit', student_id=student.student_id) }}">
     <input type="hidden" name="back" value="{{ request.full_path if request.query_string else request.path }}">

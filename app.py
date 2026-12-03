@@ -703,9 +703,21 @@ if __name__ == "__main__":
             "  python ingest.py --reset\n"
             "  python seed.py\n"
             "  python descriptions.py --from-csv")
+    # Templates are recompiled when their file changes. Jinja ties auto_reload
+    # to `debug` by default, and debug is off below for good reasons -- so a
+    # template was compiled once, on its first render, and every edit after
+    # that was invisible until the process was restarted. Worse, it was
+    # invisible PER TEMPLATE: signin.html had not been rendered yet when an
+    # edit landed, so it picked the change up and results.html did not, and
+    # the app served a half-updated build that looked like the edit had only
+    # partly worked. This is the dev-server entry point, so it is turned on
+    # here rather than on `app`: under a real WSGI server the process is
+    # restarted on deploy and the stat() per render buys nothing.
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
     # debug=False since Story 1.5: the Werkzeug debugger executes arbitrary
     # code through the browser on any traceback, which cannot sit beside a
     # credential store. It was already running with use_reloader=False, because
     # on Python 3.14 the watchdog reloader picks up changes inside the standard
     # library and restarts in a loop, so nothing is lost but the error pages.
+    # Neither flag is what reloads templates -- the config line above is.
     app.run(debug=False, port=5000, use_reloader=False)
