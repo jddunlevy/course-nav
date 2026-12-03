@@ -2,9 +2,12 @@
 
 Each outstanding requirement on the advisor roster and on the result page links
 to the sections offered this term that CLOSE it, ranked against the student's
-own depth-study words. A student with no label gets no link, because there is
-nothing to rank against and a link to an unranked list would be indistinguish-
-able from one to a ranked one.
+own depth-study words. A student with NO label gets the same link without the
+`q`, and the page then lists every course that closes the requirement, in
+subject order, saying on screen that nothing is ranked. Those links used to be
+plain text, on the reasoning that an unranked list would be indistinguishable
+from a ranked one -- which left Noor Haddad, seeded with no label, holding a
+column of five requirement names and nothing to click.
 
 Three things can go wrong quietly, so each is checked against the DATABASE
 rather than against a fixture written out here:
@@ -101,16 +104,67 @@ def main():
                         sorted(re.search(r"req=([^&]+)", h).group(1) for h, _ in got),
                         sorted(r["code"] for r in open_reqs))
 
-    # 2 -- no label, no sorted search. The names are still shown.
+    # 2 -- no label: the links are still there, carrying the requirement code
+    # and nothing to rank by. The page they lead to has to say so itself,
+    # which is checked at 2b below.
     for s in unlabelled:
         row = row_of(roster, s["name"])
         open_reqs = [r for r in db.outstanding_buckets(conn, s["student_id"])
                      if not r["satisfied"]]
-        passed &= check("{}: no label, no link".format(s["name"]),
-                        [h for h, _ in links_in(row) if "req=" in h], [])
-        passed &= check("{}: the requirement names are still listed".format(s["name"]),
-                        all(r["name"] in htmlmod.unescape(row) for r in open_reqs),
-                        True)
+        got = [(h, t) for h, t in links_in(row) if "req=" in h]
+        passed &= check("{}: no label, still every link".format(s["name"]),
+                        len(got), len(open_reqs))
+        passed &= check("{}: link text is the requirement name".format(s["name"]),
+                        [t for _, t in got], [r["name"] for r in open_reqs])
+        passed &= check("{}: no label means no q= to rank by".format(s["name"]),
+                        [h for h, _ in got if re.search(r"[?&]q=", h)], [])
+        passed &= check("{}: every link carries the requirement code".format(s["name"]),
+                        sorted(re.search(r"req=([^&]+)", h).group(1) for h, _ in got),
+                        sorted(r["code"] for r in open_reqs))
+
+    # 2b -- and following one answers with the courses that close it. This is
+    # the whole point of the change: an unranked list is a worse answer than a
+    # ranked one and a far better answer than a dead name.
+    if unlabelled:
+        s_un = unlabelled[0]
+        un_reqs = [r for r in db.outstanding_buckets(conn, s_un["student_id"])
+                   if not r["satisfied"]]
+        target_un = un_reqs[0]
+        bare = client.get("/advisor/{}/student/{}?req={}".format(
+            ADVISOR_ID, s_un["student_id"], target_un["code"]))
+        passed &= check("no-label req link renders", bare.status_code, 200)
+        bare_html = bare.get_data(as_text=True)
+        # Every row listed closes the requirement that was clicked. Checked
+        # through rank() rather than by scraping, so the assertion is about
+        # the set and not about the markup.
+        idx = appmod.get_index()
+        rows = rank.rank(idx, db.outstanding_buckets(conn, s_un["student_id"]), "")
+        kept, _ = rank.filter_requirement(rows, target_un["code"])
+        passed &= check("the unranked set is non-empty", bool(kept), True)
+        passed &= check("every course in it closes the requirement",
+                        all(any(b["requirement_code"] == target_un["code"]
+                                for b in r["buckets_closed"]) for r in kept), True)
+        passed &= check("the page lists the courses, not an empty state",
+                        len(cards_of(bare_html)) > 0, True)
+        # It must not claim a ranking it did not perform, and it must not
+        # print a headline count about a phrase nobody typed.
+        passed &= check("the page says nothing is ranked",
+                        "Nothing here is ranked" in bare_html, True)
+        passed &= check("no phrase headline on a page with no phrase",
+                        headline(bare_html), None)
+        passed &= check("no relevance score is shown",
+                        'class="r-score"' in bare_html, False)
+        # A search with no phrase is not a search and is not recorded.
+        before = conn.execute(
+            "SELECT COUNT(*) AS n FROM search_request WHERE student_id = ?",
+            (s_un["student_id"],)).fetchone()["n"]
+        client.get("/advisor/{}/student/{}?req={}".format(
+            ADVISOR_ID, s_un["student_id"], target_un["code"]))
+        after = conn.execute(
+            "SELECT COUNT(*) AS n FROM search_request WHERE student_id = ?",
+            (s_un["student_id"],)).fetchone()["n"]
+        passed &= check("a bare ?req= is not recorded as a search",
+                        after, before)
 
     # 3 -- the same link on the result page, for both roles, and never on a
     # requirement that is already satisfied.
@@ -212,7 +266,10 @@ def main():
     appmod.app.jinja_env.cache = {}
     strict = []
     paths = ["/advisor/{}".format(ADVISOR_ID), url,
-             "{}&no_prereq=1".format(url),
+             # The phrase-less requirement page: its own render path, and the
+             # one most likely to reach for a field the phrase set up.
+             "/advisor/{}/student/{}?req={}".format(
+                 ADVISOR_ID, sid, target["code"]),
              "/student/{}?q={}&req={}".format(
                  sid, student["depth_study_label"].replace(" ", "+"),
                  target["code"])]
@@ -229,8 +286,76 @@ def main():
             if BENIGN not in str(e):
                 strict.append("{} -> {}".format(p, e))
     passed &= check("no undefined field on any filtered page", strict, [])
+    # Put the environment back. StrictUndefined is a probe for the block
+    # above, not a setting for the rest of the file -- left on, it turns the
+    # benign meta.fallback_from into an exception for every later check.
+    appmod.app.jinja_env.undefined = jinja2.Undefined
+    appmod.app.jinja_env.cache = {}
 
     conn.close()
+    # ---------------------------------------------------------------
+    # 4. the narrowing must not be reported as the PHRASE having failed
+    #
+    # FR15's callout ("Nothing offered this term fits X") fired whenever the
+    # ranked set came back empty, and `matched` was measured AFTER ?req= had
+    # filtered it. So following a requirement link could answer "Nothing
+    # offered this term fits 'Cognitive Science'" one click after the very
+    # same phrase returned 58 courses. The 58 still fit; none of them closed
+    # that one requirement, which is a different sentence.
+    print()
+    print("4  a requirement filter that empties the set is not blamed on the phrase")
+    c = appmod.app.test_client()
+    c.post("/signin", data={"username": "dwhitfield", "password": "navigator"})
+
+    conn = db.connect()
+    student_id = 1
+    phrase = (db.get_student(conn, student_id)["depth_study_label"] or "").strip()
+    outstanding = [r for r in db.outstanding_buckets(conn, student_id)
+                   if not r["satisfied"]]
+    conn.close()
+
+    unfiltered = c.get("/student/%d?q=%s" % (student_id, phrase)).get_data(as_text=True)
+    phrase_fits = "Nothing offered this term fits" not in unfiltered
+    passed &= check("the bare phrase matches something", phrase_fits, True)
+
+    # Find a requirement whose narrowed list is empty -- the exact condition
+    # that used to produce the false claim. If none is empty for this student
+    # the case cannot arise and there is nothing to assert.
+    emptied = None
+    for r in outstanding:
+        page = c.get("/student/%d?q=%s&req=%s" % (student_id, phrase, r["code"]))
+        body = page.get_data(as_text=True)
+        if "No course fits that phrase" in body:
+            emptied = (r, body)
+            break
+
+    if emptied is None:
+        passed &= check("no requirement empties the set for this student "
+                        "(nothing to assert)", True, True)
+    else:
+        req, body = emptied
+        passed &= check("does NOT claim the phrase fits nothing in the term",
+                        "Nothing offered this term fits" in body, False)
+        passed &= check("says the phrase matched but this requirement did not",
+                        "Your phrase matches courses this term" in body, True)
+        # Unescaped: requirement names carry "&" ("History & Social/Behavioral
+        # Sciences"), which reaches the page as &amp;.
+        passed &= check("names the requirement that came up empty",
+                        req["name"] in htmlmod.unescape(body), True)
+        passed &= check("offers the way out -- the same phrase, unfiltered",
+                        "across every requirement" in body, True)
+
+    # A ?req= code that names nothing open is ignored, which is right, but it
+    # used to be ignored in silence -- so a bookmark saved against a
+    # requirement since completed reopened looking like a working filter.
+    print()
+    print("5  a stale or unknown ?req= code says so")
+    stale = c.get("/student/%d?q=%s&req=NOT_A_REQ" % (student_id, phrase))
+    stale_body = stale.get_data(as_text=True)
+    passed &= check("unknown req still renders the page", stale.status_code, 200)
+    passed &= check("unknown req is called out",
+                    "not one you still have open" in stale_body, True)
+
     print()
     print("ALL PASS" if passed else "FAILURES ABOVE")
     return 0 if passed else 1

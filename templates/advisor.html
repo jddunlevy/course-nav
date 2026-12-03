@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ advisor.name }} &mdash; advisees{% endblock %}
-{% block who %}<span class="who">{{ advisor.name }} &middot; advisor</span>{% endblock %}
 {% block content %}
-<div class="panel panel-id">
+{# Page title, not a panel -- see the note in results.html. #}
+<div class="page-head">
 <h1>{{ advisor.name }}</h1>
 </div>
 
-<div class="panel">
+<section class="panel panel-search">
 
 {# 16. AdviseeSearch — Story 7.6, UX-DR22. GET, so the query is in the URL and
    the result is reproducible by reopening it. Mirrors the phrase search at
@@ -23,7 +23,7 @@
   <a href="{{ url_for('advisor_view', advisor_id=advisor.advisor_id) }}">Show all</a>
 </p>
 {% endif %}
-</div>
+</section>
 
 {% if summary %}
 {# 15. AdviseeRow — UX-DR19 #}
@@ -51,21 +51,25 @@
             aria-hidden="true">{{ '●' if row.open_count == 0 else '○' }}</span>
       <span class="count">{{ row.open_count }}</span>
     </td>
-    {# Each open requirement links to the sections offered this term that
-       close it, ranked against the student's OWN depth-study words. With no
-       label there is nothing to rank against, so the name is plain text: a
-       link that silently ranked on nothing would look like the same answer. #}
+    {# Each open requirement links to the sections offered this term that close
+       it. With a working depth study recorded they arrive ranked against the
+       student's OWN words; with none, `q` is dropped and the link opens every
+       course that closes the requirement, unranked and labelled as such.
+
+       These used to be plain text whenever the label was empty, on the
+       reasoning that a link ranking on nothing would look like the same
+       answer. What it actually produced was an advisee row whose whole
+       "Requirements still open" column was dead -- Noor Haddad is seeded with
+       no label, so none of her five open requirements could be opened from
+       this table at all, which is the opposite of what the column is for. #}
     <td class="dim">
       {%- if row.open_reqs %}
       {%- for req in row.open_reqs %}
-      {%- if row.student.depth_study_label %}
       <a href="{{ url_for('advisor_student_view',
                           advisor_id=advisor.advisor_id,
                           student_id=row.student.student_id,
-                          q=row.student.depth_study_label,
+                          q=row.student.depth_study_label or none,
                           req=req.code) }}">{{ req.name }}</a>
-      {%- else %}{{ req.name }}
-      {%- endif %}
       {%- if not loop.last %} <span class="dim">&middot;</span> {% endif %}
       {%- endfor %}
       {%- else %}<span class="mark is-complete" aria-hidden="true">&#9679;</span> all requirements satisfied

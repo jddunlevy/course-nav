@@ -259,9 +259,13 @@ def main():
     r = c.post(base + "/plan", data={"subject": "ZZT", "course_number": "105",
                                      "hours": "3", "division": "upper"})
     conn = db.connect()
+    # Matched on BOTH fields. On course_number alone this also catches the
+    # student's own PH 105, which is real worksheet data and nothing to do
+    # with the entry under test -- the same trap as the ZZT guard above.
     passed &= check("a 100-level course is refused by the upper box",
                     [x for x in db.planned_courses(conn, sid)
-                     if x["course_number"] == "105"], [])
+                     if x["subject"] == "ZZT"
+                     and x["course_number"] == "105"], [])
     conn.close()
     page = c.get(base).get_data(as_text=True)
     passed &= check("  and the message names the right box",
@@ -273,7 +277,8 @@ def main():
     conn = db.connect()
     passed &= check("  and the lower box accepts it",
                     len([x for x in db.planned_courses(conn, sid)
-                         if x["course_number"] == "105"]), 1)
+                         if x["subject"] == "ZZT"
+                         and x["course_number"] == "105"]), 1)
     conn.close()
 
     # A division field that is absent or junk must not become a flash
@@ -303,7 +308,59 @@ def main():
                     [x for x in db.planned_courses(conn, victim)
                      if x["subject"] == "ZZT"], [])
 
+    # ------------------------------------------------------------------
+    # A rejected add must be VISIBLE, and the hard case is the empty plan.
+    #
+    # The message was always in the HTML. The panel wrapping it opened only
+    # `{% if planned or plan_errors %}`, and an add rejection flashes to
+    # plan:upper / plan:lower -- which correctly reopens the inner
+    # <details class="plan-edit"> and was then sealed inside a shut parent.
+    # So a student with nothing planned yet got a reload, a closed panel, a
+    # summary still reading 0, their typed values gone, and no error: the one
+    # moment a beginner most needs the message is the one moment it did not
+    # render. It appeared only once they already had a course planned.
+    conn = db.connect()
+    empty = conn.execute("""
+        SELECT s.student_id FROM student s
+         WHERE NOT EXISTS (SELECT 1 FROM planned_course p
+                            WHERE p.student_id = s.student_id)
+         LIMIT 1
+    """).fetchone()
+    conn.close()
+
+    if empty is None:
+        passed &= check("no student with an empty plan to test with", True, True)
+    else:
+        esid = empty["student_id"]
+        conn = db.connect()
+        user = conn.execute(
+            "SELECT username FROM app_user WHERE student_id = ?",
+            (esid,)).fetchone()["username"]
+        conn.close()
+        ec = signed_in(user)
+
+        before = ec.get("/student/%d" % esid).get_data(as_text=True)
+        passed &= check("the plan panel starts shut on an empty plan",
+                        '<details class="plan panel" open>' in before, False)
+
+        # hours="three" is the live route to a server-side rejection: subject
+        # and course_number carry HTML patterns that stop a bad value in the
+        # browser, and hours does not.
+        bad = ec.post("/student/%d/plan" % esid,
+                      data={"subject": "ZZT", "course_number": "302",
+                            "hours": "three", "division": "upper",
+                            "back": "/student/%d" % esid},
+                      follow_redirects=True)
+        body = bad.get_data(as_text=True)
+        passed &= check("the rejection message is on the page",
+                        "Hours must be a number" in body, True)
+        passed &= check("and the panel holding it is OPEN",
+                        '<details class="plan panel" open>' in body, True)
+        passed &= check("nothing was added",
+                        "ZZT" in body, False)
+
     # Clean up the rows this run made.
+    conn = db.connect()
     conn.execute("DELETE FROM planned_course WHERE subject = 'ZZT'")
     conn.commit()
     conn.close()

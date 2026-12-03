@@ -2,57 +2,247 @@
 {# The signed-in app runs dark and the sign-in screen runs light, so the theme
    is a block rather than a constant. The attribute is always written out
    explicitly: `light` matches no rule and simply lands on the :root defaults,
-   which keeps the two states symmetrical to read. #}
+   which keeps the two states symmetrical to read.
+
+   This is the DEFAULT. On the signed-in pages the reader can now override it
+   with the control in the header, and their choice is restored by the script
+   below. The sign-in screen empties that block and so is always light. #}
 <html lang="en" data-theme="{% block theme %}dark{% endblock %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% block themescript %}
+{# Runs before the first paint, which is the whole reason it is here in the
+   head and inline rather than with the other script at the end of the body:
+   applied any later, a reader who chose light would watch the dark theme
+   render and then flip. Wrapped in try/catch because private-mode browsers
+   throw on localStorage access. #}
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("cn-theme");
+    if (t === "light" || t === "dark") {
+      document.documentElement.setAttribute("data-theme", t);
+    }
+  } catch (e) { /* keep the server-rendered default */ }
+})();
+</script>
+{% endblock %}
 <title>{% block title %}Course Navigator{% endblock %}</title>
 {# Webfonts are progressive enhancement: the stack in style.css carries the
    design on its own if these never load (NFR4 — no network dependency). #}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{# Figtree stands in for Proxima Nova, which Minerva specifies and this
+   prototype has no licence for. Weights 400-800 cover Minerva's used range.
+   Spectral stays for headings; IBM Plex Mono for the coded fields. #}
 <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+      href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="{% block body_class %}app{% endblock %}">
 
-{# The masthead is a block, not a fixture: the sign-in screen is the one page
-   with no app chrome to wear (Story 1.5 — nothing is signed in yet, so there
-   is no record on screen for a header to name). Every other page inherits it
-   unchanged. There is no footer: the one line it carried was a standing
-   caption on every screen, which is a thing to read past rather than a thing
-   to read. #}
+{# ===================================================================
+   UA BrandBar — brand.ua.edu/web, web.ua.edu/design/brand-ui
+   Required on UA sites, immediately below the address bar with nothing
+   above it. The only permitted exception is a campus-wide safety alert
+   pulled from the UA alert system.
+
+   NOT THE OFFICIAL CODE. The real BrandBar markup is distributed through
+   a UA Box link that needs a UA login, and the Capstone A and wordmark are
+   licensed marks this prototype does not ship. This is a faithful rebuild
+   of the structure and the link set, with the wordmark set in type instead
+   of the mark. Replace it wholesale with the official snippet before this
+   is presented as a University site, and drop the real wordmark SVG in at
+   static/img/ when you have it.
+   =================================================================== #}
+<a class="skip-link" href="#main">Skip to content</a>
+
+{% block brandbar %}
+{# `.bar-inner` aligns the full-bleed chrome to the same measure as `main`,
+   so the brand strip, the app bar, the content and the footer all share one
+   left and right edge. Without it the bars read as slabs laid across a
+   narrower page rather than as part of it. #}
+<div class="ua-brandbar">
+  <div class="bar-inner">
+  <a class="ua-wordmark" href="https://www.ua.edu">
+    <span class="ua-wordmark-the">The University of</span>
+    <span class="ua-wordmark-name">Alabama</span>
+  </a>
+  <nav class="ua-brandbar-nav" aria-label="University of Alabama">
+    <a href="https://mybama.ua.edu/">myBama</a>
+    <details class="ua-campus-menu">
+      <summary>Campus</summary>
+      <div class="ua-campus-links">
+        <a href="https://www.ua.edu/students">Students</a>
+        <a href="https://www.ua.edu/facultystaff">Faculty &amp; Staff</a>
+        <a href="https://alumni.ua.edu/">Alumni</a>
+        <a href="https://www.ua.edu/visitors">Visitors</a>
+        <a href="https://www.ua.edu/apply">Apply</a>
+        <a href="https://www.ua.edu/give">Give</a>
+        <a href="https://catalog.ua.edu/">Catalog</a>
+        <a href="https://www.ua.edu/news">News</a>
+        <a href="https://www.ua.edu/events">Events</a>
+        <a href="https://directory.ua.edu/">Directory</a>
+        <a href="https://map.ua.edu/">Map</a>
+      </div>
+    </details>
+  </nav>
+  </div>
+</div>
+{% endblock %}
+
+{# Three blocks, all of them emptied by the sign-in screen: the masthead
+   because nothing is signed in yet so there is no record for it to name
+   (Story 1.5), and the UA brand bar and footer because that screen is one
+   card on a photograph and chrome would box it in. Every other page
+   inherits all three. #}
 {% block masthead %}
 {# 1. AppHeader — UX-DR5, now with a signed-out state (D-33, Story 1.5).
-   `signed_in_user` is WHO IS SIGNED IN; the `who` block is WHOSE RECORD is on
-   screen. They differ whenever an advisor acts on a student's behalf (FR29),
-   so the header carries both rather than conflating them. #}
+
+   It carries ONE identity: `signed_in_user`, who is signed in, and their role.
+   There used to be a second -- a `who` block naming whose record was on screen
+   -- on the reasoning that the two differ when an advisor acts on a student's
+   behalf (FR29). In practice they never read as two facts. On a student's own
+   page the header said "Jordan Reyes · student   Signed in as Jordan Reyes
+   STUDENT", and on the advisor roster "Dana Whitfield · advisor   Signed in as
+   Dana Whitfield ADVISOR": the same name and the same role, twice, a centimetre
+   apart. The one case where they genuinely differ is an advisor on a student's
+   page, and there the student's name is the <h1> directly below. #}
 <header class="masthead">
+  <div class="bar-inner">
   <a href="{{ url_for('home') }}" class="brand">Course Navigator</a>
   <span class="spacer"></span>
-  {% block who %}{% endblock %}
   {%- if signed_in_user %}
   <span class="signed-in">
     Signed in as <b>{{ signed_in_user.display_name }}</b>
     <span class="role">{{ signed_in_user.role }}</span>
   </span>
-  {#- Story 1.7. A POST, not a link: a GET sign-out fires from any prefetch or
-      <img src> and logs people out at a distance. Present on every signed-in
-      page, including the acting-as view, which otherwise has no exit. #}
-  <form method="post" action="{{ url_for('signout') }}" class="signout">
-    <button type="submit">Sign out</button>
-  </form>
   {%- endif %}
   <span class="term">{{ term_label }}</span>
+
+  {# The two controls, boxed, at the right edge. They are the only things in
+     this header that are actions rather than statements, which is the whole
+     reason they are the only things wearing a box. #}
+  <div class="bar-actions">
+    {# UX-DR27: a glyph and a word, never the glyph alone. The label names
+       the theme the button switches TO, so it reads as an action. Its text
+       is set by the script at the end of the body, which is also what makes
+       the control disappear for anyone with JavaScript off -- a dead toggle
+       would be worse than no toggle. #}
+    <button type="button" class="bubble theme-toggle" id="theme-toggle" hidden>
+      <span class="theme-glyph" aria-hidden="true"></span><span class="theme-word"></span>
+    </button>
+    {%- if signed_in_user %}
+    {#- Story 1.7. A POST, not a link: a GET sign-out fires from any prefetch or
+        <img src> and logs people out at a distance. Present on every signed-in
+        page, a student's page viewed by their advisor included. #}
+    <form method="post" action="{{ url_for('signout') }}" class="signout">
+      <button type="submit" class="bubble">Sign out</button>
+    </form>
+    {%- endif %}
+  </div>
+  </div>
 </header>
 {% endblock %}
-{% block subheader %}{% endblock %}
 
-<main>
+<main id="main">
 {% block content %}{% endblock %}
 </main>
+
+{# ===================================================================
+   UA universal footer — required at the end of the page with nothing
+   after it. Same caveat as the BrandBar above: rebuilt, not official.
+   The link set and the copyright line are transcribed from a live UA
+   site; verify them against the official snippet before launch.
+   =================================================================== #}
+{% block brandfooter %}
+<footer class="ua-footer">
+  <div class="bar-inner">
+  <nav class="ua-footer-links" aria-label="University policies">
+    <a href="https://accessibility.ua.edu">Accessibility</a>
+    <a href="https://eop.ua.edu">Equal Opportunity</a>
+    <a href="https://www.ua.edu/about">About This Site</a>
+    <a href="https://compliance.ua.edu/privacy/dsar/">Data Access Request</a>
+    <a href="https://www.ua.edu/disclaimer">Disclaimer</a>
+    <a href="https://www.ua.edu/privacy">Privacy</a>
+  </nav>
+  <p class="ua-copyright">Copyright &copy; 2026 The University of Alabama</p>
+  <p class="ua-prototype-note">
+    New College depth-study prototype &mdash; not an official University site.
+  </p>
+  </div>
+</footer>
+
+{# UA cookie consent notice. The text is the University's own wording.
+   Dismissal is remembered in localStorage, which is the one piece of
+   JavaScript on this page: there is no server-side way to remember a
+   dismissal without setting a cookie, and setting a cookie to record
+   consent to cookies is the wrong order of operations. Wrapped in a
+   try/catch because private-mode browsers throw on access. #}
+{# Anchored to the bottom edge as a full-width bar in the footer's own colour,
+   not floated as a card. A white card hovering over the backdrop read as an
+   unrelated popup marooned on the photograph; as a bar in the University's
+   chrome palette it reads as the bottom of the page furniture. #}
+<div class="ua-cookie" id="ua-cookie" hidden>
+  <div class="bar-inner">
+  <p>
+    This website uses cookies to collect information to improve your browsing
+    experience. Please review our
+    <a href="https://www.ua.edu/privacy">Privacy Statement</a> for more
+    information.
+  </p>
+  <button type="button" id="ua-cookie-ok">Accept</button>
+  </div>
+</div>
+<script>
+(function () {
+  var KEY = "ua-cookie-ack";
+  var box = document.getElementById("ua-cookie");
+  var ok = document.getElementById("ua-cookie-ok");
+  var seen = false;
+  try { seen = localStorage.getItem(KEY) === "1"; } catch (e) { seen = false; }
+  if (!seen) { box.hidden = false; }
+  ok.addEventListener("click", function () {
+    box.hidden = true;
+    try { localStorage.setItem(KEY, "1"); } catch (e) { /* nothing to do */ }
+  });
+})();
+</script>
+
+{# The theme control. The head script has already applied the stored choice;
+   this only labels the button and handles the click. The button ships
+   `hidden` and is revealed here, so with JavaScript off there is no control
+   on screen that does nothing when pressed. #}
+<script>
+(function () {
+  var KEY = "cn-theme";
+  var root = document.documentElement;
+  var btn = document.getElementById("theme-toggle");
+  if (!btn) { return; }
+  var glyph = btn.querySelector(".theme-glyph");
+  var word = btn.querySelector(".theme-word");
+
+  function label() {
+    var dark = root.getAttribute("data-theme") === "dark";
+    // Names the destination, not the current state: this is a button.
+    glyph.textContent = dark ? "☀" : "☾";   /* sun / moon */
+    word.textContent = dark ? "Light" : "Dark";
+    btn.setAttribute("aria-label",
+      dark ? "Switch to the light theme" : "Switch to the dark theme");
+  }
+
+  label();
+  btn.hidden = false;
+  btn.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(KEY, next); } catch (e) { /* session only */ }
+    label();
+  });
+})();
+</script>
+{% endblock %}
 
 </body>
 </html>

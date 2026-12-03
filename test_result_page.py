@@ -124,10 +124,19 @@ print("=" * 108)
 print('C2  student 1 / "climate policy"')
 L1 = lists(h1)
 lead = L1["ranked"][0] if L1["ranked"] else None
-check("C2", "relevant list leads with PSC 664 Public Policy Analysis",
-      bool(lead) and lead["code"] == "PSC 664" and "Public Policy Analysis" in (lead["title"] or ""),
+# PSC 664 led this list until db.offerings_for_term() stopped returning
+# graduate courses. It is a 600-level seminar, and the plan form rejects
+# anything outside 100-499 with "outside that range" -- so the single most
+# prominent recommendation on the page was one the student could not act on.
+# For student 2, a sophomore, the first, fifth and sixth results were all
+# like that. The list now leads with the best UNDERGRADUATE match.
+check("C2", "relevant list leads with PSC 370 American Public Policy",
+      bool(lead) and lead["code"] == "PSC 370" and "American Public Policy" in (lead["title"] or ""),
       "%s / %s" % (lead and lead["code"], lead and lead["title"]))
 codes1 = [r["code"] for r in L1["ranked"] or []]
+grad1 = [c for c in codes1 if c.split()[-1].isdigit() and int(c.split()[-1]) >= 500]
+check("C2", "no graduate course anywhere in the relevant list",
+      not grad1, "none" if not grad1 else "PRESENT: %s" % grad1)
 for c in ("BSC 471", "MLC 362"):
     check("C2", "%s absent from the relevant list" % c, c not in codes1,
           "PRESENT" if c in codes1 else "absent")

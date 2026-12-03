@@ -1,16 +1,28 @@
-/* Course Navigator — implements docs/UX Design.md
+/* Course Navigator — implements docs/UX Design.md on UA's Minerva system
  *
  * Direction: registrar-grade document, not a dashboard. The reference systems
  * (ux/*.png) are DegreeWorks and Banner, and students already read that
  * vocabulary — crimson masthead, card blocks per requirement, status marks,
  * a catalog-year metadata line. Inheriting it is free comprehension (UX spec §3).
  *
- * Two things are deliberately NOT inherited:
- *   - DegreeWorks encodes completion in circle colour alone. Every state here
- *     also carries a glyph and a word (UX-DR27).
- *   - Banner's primary button is #638D4F — 3.85:1, fails AA. --ok is darker.
+ * The palette below is no longer sampled from those screenshots. It is the
+ * University's own web design system, Minerva (web.ua.edu/design), whose five
+ * ramps run 50 (lightest) to 900 (darkest). Every token names the Minerva step
+ * it comes from and carries its measured contrast against the ground it is
+ * used on, because two of the obvious picks fail:
  *
- * Colour values marked "sampled" were measured from the screenshots.
+ *   - neutral-500 #757C88 is the intuitive "dim text" grey and is 4.20:1 —
+ *     under AA for body text. Dim text is neutral-600.
+ *   - positive-600 #308B3A is the intuitive "complete" green and is 4.30:1 —
+ *     same problem. The status mark uses positive-700.
+ *
+ * Minerva requires WCAG 2.2 AA (4.5:1 normal, 3:1 large) and states that
+ * meaning carried by colour must also be carried by something else. That is
+ * UX-DR27, which this file already did: every state has a glyph and a word.
+ *
+ * Minerva defines no dark theme. The dark ramp below is DERIVED from the same
+ * steps — surfaces at 800/900, text at 100, accents at 200 — and is an
+ * extension of the brand, not a part of it.
  */
 
 /* ---------------------------------------------------------------- tokens */
@@ -18,64 +30,135 @@
 :root {
   color-scheme: light;        /* the ground is light for everyone — see below */
 
-  --crimson:       #872835;   /* sampled: DegreeWorks masthead   8.80:1 */
-  --crimson-deep:  #6B1F10;   /* hover / active                 11.48:1 */
-  --ink:           #2A2F3F;   /* sampled: Banner day boxes      13.32:1 */
-  --ink-dim:       #5C6070;
+  /* UA Minerva primary ramp. 500 is Crimson Flame, the University's core mark
+     colour (PMS 201). The old #872835 was a screenshot sample; this is the
+     actual specified value. */
+  --crimson:       #9E1B32;   /* primary-500                     7.90:1 */
+  --crimson-deep:  #70202C;   /* primary-700 — hover / active   10.87:1 */
+
+  --ink:           #212124;   /* neutral-900                    16.06:1 */
+  --ink-dim:       #5F646D;   /* neutral-600 — NOT 500, see above 5.95:1 */
   --surface:       #FFFFFF;
-  --surface-sunk:  #F4F4F6;
-  --page:          #FAFAFA;   /* sampled: DegreeWorks ground */
-  --rule:          #E3E3E6;
-  --rule-strong:   #C9CAD0;
+  --surface-sunk:  #F2F3F4;   /* neutral-50 */
+  --page:          #F2F3F4;   /* neutral-50 */
+  --rule:          #DFE2E5;   /* neutral-100 */
+  --rule-strong:   #ACB2BA;   /* neutral-300 */
 
-  --ok:            #1E7A3C;   /* chosen, not inherited           5.14:1 */
-  --progress:      #1B5E9E;   /* 5.72:1 */
-  --open:          #9A2B2B;   /* 7.26:1 */
-  --unknown:       #6B5E3A;   /* 6.08:1 — the D-27 flag */
-  --ok-bg:         #E8F3EC;
-  --progress-bg:   #E7EFF7;
-  --open-bg:       #F7EAEA;
-  --unknown-bg:    #F4F0E4;
+  /* Status colours come from Minerva's semantic ramps rather than being
+     chosen. Note that Minerva's `negative` ramp is amber, not red — which
+     suits the △ "topic undetermined" flag better than the old olive did, and
+     leaves crimson free to mean "requirement still open". */
+  --ok:            #23672B;   /* positive-700 — NOT 600, see above 6.89:1 */
+  --progress:      #0058AC;   /* informative-600                  7.02:1 */
+  --open:          #821E2E;   /* primary-600                      9.66:1 */
+  --unknown:       #9C5506;   /* negative-700 — the D-27 flag     5.65:1 */
+  --ok-bg:         #F0F5EF;   /* positive-50 */
+  --progress-bg:   #E8F2FC;   /* informative-50 */
+  --open-bg:       #FCE4E9;   /* primary-50 */
+  --unknown-bg:    #FAF4E6;   /* negative-50 */
 
-  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
-  --sp-4: 16px; --sp-6: 24px; --sp-8: 32px;
-  --radius: 8px;
+  /* Minerva's spacing scale is 0.25 / 0.5 / 1 / 2 / 4 / 8rem. The existing
+     --sp-3 (12px) and --sp-6 (24px) have no Minerva equivalent; they are kept
+     as half-steps because the card interiors are built on them, and removing
+     them would be a relayout rather than a rebrand. */
+  --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem;
+  --sp-4: 1rem;     --sp-6: 1.5rem;  --sp-8: 2rem;
 
+  /* Zero, and every corner in this file goes through it -- panels, cards,
+     fields, chips, the header pills, the sign-in box. The direction at the
+     top of this file is a registrar-grade DOCUMENT, and a document has square
+     corners: a form printed on paper, a column rule, a table edge. The
+     rounding was the one thing on the page still reading as app chrome, and
+     it was softening exactly the elements that are meant to read as records.
+     Edges now do the separating, which is what the rules, the fills and the
+     cast shadows were already there for. Change this one value if the
+     direction ever changes back; nothing else restates a radius. */
+  --radius: 0;
+
+  /* Minerva type scale (rem). The three largest grow at ≥77rem — see the
+     media query under section 25. */
+  --fs-xsmall: 0.75rem;  --fs-small: 1rem;    --fs-normal: 1.25rem;
+  --fs-medium: 1.5rem;   --fs-large: 1.75rem; --fs-xlarge: 2rem;
+  --fs-xxlarge: 2.25rem;
+
+  /* Minerva specifies Proxima Nova, which is a commercial licence this
+     prototype does not hold. Figtree stands in: same humanist-geometric
+     proportions, freely licensed, and a one-line swap when a real licence
+     exists. The serif is kept for headings against Minerva's all-sans rule —
+     a deliberate departure, because the document voice is the design.
+     NFR4: if no webfont loads, the fallback stacks carry the page alone. */
   --serif: "Spectral", "Iowan Old Style", Palatino, Georgia, serif;
-  --sans:  "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --sans:  "Figtree", "Proxima Nova", "Segoe UI", system-ui, sans-serif;
   --mono:  "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* Minerva's two container widths, which this file previously did not use --
+     everything was capped at an invented 1000px, which left most of a wide
+     screen empty. `content` is the measure for a single column of reading;
+     `wide` is the measure for the two-column deck and for the brand chrome,
+     so the bars, the content and the footer share one left and right edge. */
+  --w-content: 58rem;   /* 928px */
+  --w-wide:    77rem;   /* 1232px */
+  --gutter:    var(--sp-6);
+
+  /* Elevation. On the signed-in pages everything sits on a photograph, so a
+     surface has to be told apart from the picture by more than a hairline:
+     each panel carries a fill, a light top edge and a cast shadow. */
+  --lift-1: 0 1px 2px rgba(0, 0, 0, .10);
+  --lift-2: 0 1px 2px rgba(0, 0, 0, .12), 0 10px 28px rgba(0, 0, 0, .16);
+
+  /* Text set directly on the backdrop rather than inside a panel: the page
+     head, the header, the depth-study line. It needs its own tokens because
+     the backdrop is a photograph and --ink-dim does NOT survive out there in
+     light -- measured against the white scrim over the darkest photo region
+     it is 4.34:1, under AA. neutral-700 is 6.24:1 on the same ground and is
+     what dim text on the backdrop uses instead. (In dark the backdrop is
+     dark, so --ink-dim is fine and the tokens below just point at it.) */
+  --on-bd:     var(--ink);
+  --on-bd-dim: #4A4C54;       /* neutral-700                      6.24:1 */
 }
 
-/* Dark variant. DegreeWorks has none; losing the prototype's existing dark
- * mode would be a regression, so the palette is kept — but it is no longer
- * wired to `prefers-color-scheme`. The registrar-grade direction this file
- * opens with is a light document, and the sign-in photograph is a daylight
- * photograph; letting the OS flip either one was giving two different products
- * depending on whose laptop it ran on. Light is the default for everyone, and
- * dark is opt-in: set `data-theme="dark"` on <html>. Nothing in the app sets
- * it today — there is no theme control in the UX spec — so this palette is
- * dormant rather than deleted, ready for the day one is specified. */
+/* Dark variant, DERIVED from Minerva rather than specified by it (the system
+ * has no dark theme). Surfaces take the darkest neutrals, text the lightest,
+ * and every accent moves up the same ramp until it clears AA on #212124:
+ * primary-200 is 5.90:1, neutral-100 is 12.35:1, and the three semantic
+ * accents at step 300 are 6.5-9.1:1.
+ *
+ * It is opt-in by `data-theme="dark"`, not wired to prefers-color-scheme:
+ * letting the OS flip it gave two different products depending on whose
+ * laptop it ran on. base.html sets dark on the signed-in app and light on
+ * the sign-in screen. */
 :root[data-theme="dark"] {
-  --crimson:      #E0919C;
-  --crimson-deep: #F0B6BE;
-  --ink:          #E6E7EC;
-  --ink-dim:      #A2A6B4;
-  --surface:      #1C1E23;
-  --surface-sunk: #24262C;
-  --page:         #141519;
-  --rule:         #32343B;
-  --rule-strong:  #474A54;
+  --crimson:      #E87C90;   /* primary-200                      5.90:1 */
+  --crimson-deep: #F8C2CD;   /* primary-100                     10.39:1 */
+  --ink:          #DFE2E5;   /* neutral-100                     12.35:1 */
+  --ink-dim:      #ACB2BA;   /* neutral-300                      7.52:1 */
+  --surface:      #2A2B30;   /* between neutral-800 and 900 */
+  --surface-sunk: #35363B;   /* neutral-800 */
+  --page:         #212124;   /* neutral-900 */
+  --rule:         #35363B;   /* neutral-800 */
+  --rule-strong:  #4A4C54;   /* neutral-700 */
 
-  --ok:           #6FCB8C;
-  --progress:     #7FB8EA;
-  --open:         #E89292;
-  --unknown:      #D4BD7E;
-  --ok-bg:        #1B2E22;
-  --progress-bg:  #1A2733;
-  --open-bg:      #2E1E1E;
-  --unknown-bg:   #2C2718;
+  --ok:           #87D09C;   /* positive-300                     8.82:1 */
+  --progress:     #60AAF2;   /* informative-300                  6.52:1 */
+  --open:         #E87C90;   /* primary-200                      5.90:1 */
+  --unknown:      #F4B959;   /* negative-300                     9.12:1 */
+  --ok-bg:        #194B1F;   /* positive-800 */
+  --progress-bg:  #012A4C;   /* informative-800 */
+  --open-bg:      #58232A;   /* primary-800 */
+  --unknown-bg:   #452000;   /* negative-900 */
 
   color-scheme: dark;
+
+  /* Deeper on a dark ground: a shadow that reads on white disappears on a
+     night photograph, so the dark theme needs both more opacity and more
+     spread to separate a panel from the picture behind it. */
+  --lift-1: 0 1px 2px rgba(0, 0, 0, .40);
+  --lift-2: 0 1px 2px rgba(0, 0, 0, .45), 0 14px 36px rgba(0, 0, 0, .40);
+
+  /* On a dark backdrop the ordinary dim token clears AA (6.71:1 against the
+     scrim over the brightest photo region), so these just defer to it. */
+  --on-bd:     var(--ink);
+  --on-bd-dim: var(--ink-dim);
 }
 
 * { box-sizing: border-box; }
@@ -84,58 +167,126 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font: 16px/1.55 var(--sans);
+  font: var(--fs-small)/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Minerva: paragraphs run 50-120 characters, ideally about 70. The panels
+   are already narrower than that at desktop width, so this only bites on the
+   few full-width prose blocks. */
+p, .note, .callout, .empty { max-width: 78ch; }
+
 /* ------------------------------------------------- 1. AppHeader (UX-DR5) */
 
-.masthead {
-  background: var(--crimson);
-  color: #fff;
-  padding: var(--sp-3) var(--sp-4);
+/* The shared row used by the chrome bars. The two bars at the top run their
+   contents right out to the edges of the window rather than stopping at the
+   content measure: held to 77rem they read as a strip floating in the middle
+   of a wide browser with the window's own edges a long way outside them. The
+   footer keeps the measure, because its content is centred anyway. */
+.bar-inner {
+  width: 100%;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-4);
   flex-wrap: wrap;
 }
-[data-theme="dark"] .masthead { background: #4A1620; color: #F7E9EB; }
-[data-theme="dark"] .masthead .brand,
-[data-theme="dark"] .masthead a { color: #F7E9EB; }
+.ua-footer .bar-inner { max-width: var(--w-wide); margin: 0 auto; }
+
+/* There is no app bar any more. The University's strip above is the only
+ * slab at the top of the page; this row is just its contents sitting on the
+ * backdrop -- the wordmark set as standalone text at the left edge, the
+ * reader's details as plain text, and the two actions as pills at the right.
+ *
+ * It does not stick. A transparent header cannot: with no surface of its own
+ * there is nothing to hide the content that would scroll under it. That
+ * trades away the persistent route back to the top of a long advisee list,
+ * which the sticky bar used to provide.
+ *
+ * Everything here takes its colour from the theme tokens rather than from
+ * white, because the row no longer has a crimson bar underneath it to be
+ * legible against -- in light it is dark text on a pale backdrop, in dark it
+ * is light text on a dark one.
+ */
+.masthead {
+  color: var(--on-bd);
+  background: none;
+  padding: var(--sp-4) var(--gutter) var(--sp-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
 .masthead .brand {
-  font: 600 17px/1.2 var(--serif);
+  font: 600 21px/1.2 var(--serif);
   letter-spacing: .01em;
-  color: #fff;
+  color: var(--on-bd);
   text-decoration: none;
 }
 .masthead .brand:hover { text-decoration: underline; }
 .masthead .spacer { flex: 1; }
-.masthead .who,
-.masthead .term { font-size: 13px; opacity: .92; }
+.masthead .term { font-size: 13px; color: var(--on-bd-dim); }
 
-/* Anything sitting ON the crimson bar takes its colour from the bar, not from
-   the page tokens. `.signed-in` and `.signout` below are styled for a document
-   ground — --ink-dim on white, --crimson for the link. Left to those tokens up
-   here they come out dark-on-crimson and crimson-on-crimson: the sign-out
-   control was invisible. The old dark palette hid this by lightening --ink-dim
-   and --crimson, so the bug only ever showed on a light OS; with light now the
-   default for everyone (see the tokens at the top), it is everyone's bug. */
-.masthead .signed-in { color: rgba(255, 255, 255, .86); }
-.masthead .signed-in b { color: #fff; }
-.masthead .signed-in .role { color: rgba(255, 255, 255, .78); }
-.masthead .signout button { color: #fff; }
-.masthead .signout button:hover { color: rgba(255, 255, 255, .78); }
+/* These used to be forced to white, because they sat on a crimson bar and
+   the page tokens came out dark-on-crimson -- the sign-out control was
+   invisible. The bar is gone, so the override goes with it: on the backdrop
+   the theme tokens are exactly what they should use. Dim text out here is
+   --on-bd-dim rather than --ink-dim; see the note on those tokens. */
+.masthead .signed-in { color: var(--on-bd-dim); font-size: 13px; }
+.masthead .signed-in b { color: var(--on-bd); font-weight: 600; }
+.masthead .signed-in .role { color: var(--on-bd-dim); }
 
-.acting-as {
-  background: var(--unknown-bg);
-  border-bottom: 1px solid var(--rule-strong);
-  color: var(--ink);
-  padding: var(--sp-2) var(--sp-4);
-  font-size: 14px;
+/* ------------------------------------------------- the header controls
+ * The only two actions in the header, and the only two things in it wearing
+ * a box. Square now, like everything else (--radius), so the shape alone is
+ * what sets them apart from the statements beside them. Glass rather than
+ * filled: a filled crimson button up here would outrank "Rank sections",
+ * which is the page's actual primary action.
+ * Measured on the control over the scrim at its lightest: #FCE4E9 is 8.07:1
+ * in dark, --ink is 10.10:1 in light.
+ */
+.bar-actions { display: flex; align-items: center; gap: var(--sp-2); }
+
+.bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  font: 600 13px/1 var(--sans);
+  padding: 9px var(--sp-4);
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--on-bd);
+  background: rgba(0, 0, 0, .07);
+  border: 1px solid rgba(0, 0, 0, .14);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  transition: background-color .12s ease, border-color .12s ease;
 }
-.acting-as b { font-weight: 600; }
+[data-theme="dark"] .bubble {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .20);
+}
+.bubble:hover { background: rgba(0, 0, 0, .13); border-color: rgba(0, 0, 0, .22); }
+[data-theme="dark"] .bubble:hover {
+  background: rgba(255, 255, 255, .20);
+  border-color: rgba(255, 255, 255, .32);
+}
+.bubble:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .bubble { transition: none; }
+  .bubble:active { transform: none; }
+}
+.theme-toggle .theme-glyph { font-size: 14px; line-height: 1; }
 
-main { max-width: 1000px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) 72px; }
+/* The advisor's exit from a student's page, above the student's name. It
+   replaces the left half of the acting-as bar that used to run between the
+   header and the content: one link, set in the page head where the rest of
+   the page's own metadata already is, rather than a full-width amber strip
+   restating what the header and the title between them already said. */
+.page-back { margin: 0 0 var(--sp-2); font-size: 14px; }
+.page-back a { font-weight: 500; }
+
+main { width: 100%; max-width: var(--w-wide); margin: 0 auto;
+       padding: var(--sp-6) var(--gutter) var(--sp-8); }
 
 h1 { font: 600 28px/1.25 var(--serif); margin: 0 0 var(--sp-2); letter-spacing: -.01em; }
 h2 {
@@ -150,8 +301,84 @@ a:hover { color: var(--crimson-deep); }
 :focus-visible {
   outline: 2px solid var(--crimson);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius);
 }
+
+/* ------------------------------------------------- shared form components
+ * One button, one link-button and one <details> summary, stated once each.
+ * The search, the plan editor, the depth-study form and the sign-out and
+ * remove controls had restated them between them thirteen times, which is
+ * why they had already drifted apart on padding and on weight.
+ *
+ * The dark rule is not a tint of the light one. In dark, --crimson is
+ * primary-200 -- a light pink, chosen to be legible AS TEXT on a dark
+ * ground -- so a button filled with it and lettered in white is unreadable.
+ * The dark button inverts: primary-900 fill, primary-50 letters, 15.00:1.
+ *
+ * The sign-in screen keeps its own button rules (section 20) and is not
+ * part of this: that screen is finished and is deliberately left alone.
+ */
+.search button,
+.plan-add button,
+.depth-form button {
+  font: 600 15px/1.4 var(--sans);
+  padding: 11px var(--sp-6);
+  cursor: pointer;
+  background: var(--crimson);
+  color: #fff;
+  border: 1px solid var(--crimson);
+  border-radius: var(--radius);
+}
+.search button:hover,
+.plan-add button:hover,
+.depth-form button:hover {
+  background: var(--crimson-deep);
+  border-color: var(--crimson-deep);
+}
+[data-theme="dark"] .search button,
+[data-theme="dark"] .plan-add button,
+[data-theme="dark"] .depth-form button {
+  background: #421A20; border-color: #421A20; color: #FCE4E9;
+}
+[data-theme="dark"] .search button:hover,
+[data-theme="dark"] .plan-add button:hover,
+[data-theme="dark"] .depth-form button:hover {
+  background: #58232A; border-color: #58232A;
+}
+/* Sized down where the button sits inside a card rather than under the
+   primary phrase box. */
+.plan-add button, .depth-form button { padding: 9px var(--sp-4); font-size: 14px; }
+
+/* Styled down to a link: a row of Remove buttons would out-shout the primary
+   action beneath them. Minerva reserves the underline for links, so this
+   takes it on hover and focus as an affordance rather than wearing it at
+   rest. Sign-out used to share this treatment; it is a pill in the header
+   now, so it has left this rule -- which is also why the rule is matched on
+   `.plan-remove button` alone and not on `button` inside either. */
+.plan-remove button {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: 13px var(--sans); color: var(--crimson);
+}
+.plan-remove button:hover, .plan-remove button:focus-visible { text-decoration: underline; }
+.plan-remove button:hover { color: var(--ink); }
+
+/* One <details> summary treatment for the four panels that use one. */
+.reqs > summary,
+.browse > summary,
+.plan > summary {
+  font: 600 15px/1.35 var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+}
+.reqs > summary:focus-visible,
+.browse > summary:focus-visible,
+.plan > summary:focus-visible,
+.plan-edit > summary:focus-visible,
+.depth-study > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+.reqs > summary .dim,
+.browse > summary .dim,
+.plan > summary .dim { font-weight: 400; font-size: 14px; }
 
 .note { color: var(--ink-dim); font-size: 14px; margin: var(--sp-1) 0 var(--sp-3); }
 .dim  { color: var(--ink-dim); }
@@ -186,7 +413,7 @@ a:hover { color: var(--crimson-deep); }
   letter-spacing: .07em;
   text-transform: uppercase;
   padding: 5px 8px;
-  border-radius: 3px;
+  border-radius: var(--radius);
   border: 1px solid currentColor;
   vertical-align: 2px;
 }
@@ -198,12 +425,12 @@ a:hover { color: var(--crimson-deep); }
 
 .req-list { display: grid; gap: var(--sp-3); grid-template-columns: 1fr 1fr; }
 .req {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: var(--sp-3) var(--sp-4);
 }
-.req.is-satisfied { background: var(--surface-sunk); }
+.req.is-satisfied { background: var(--card-sunk); }
 .req-head { display: flex; align-items: baseline; gap: var(--sp-2); }
 .req-name { font-weight: 600; flex: 1; }
 .req-hours { font: 500 14px/1 var(--mono); white-space: nowrap; color: var(--ink-dim); }
@@ -232,7 +459,7 @@ a:hover { color: var(--crimson-deep); }
   font: 500 12px/1 var(--sans);
   padding: 5px 8px;
   margin: 0 var(--sp-1) var(--sp-1) 0;
-  border-radius: 3px;
+  border-radius: var(--radius);
   border: 1px solid var(--rule-strong);
   background: var(--surface-sunk);
   color: var(--ink);
@@ -259,40 +486,15 @@ a:hover { color: var(--crimson-deep); }
   border-radius: var(--radius);
 }
 .search input::placeholder { color: var(--ink-dim); }
-.search button {
-  font: 600 15px/1.4 var(--sans);
-  padding: 11px var(--sp-6);
-  cursor: pointer;
-  background: var(--crimson);
-  color: #fff;
-  border: 1px solid var(--crimson);
-  border-radius: var(--radius);
-}
-.search button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
-[data-theme="dark"] .search button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
-
-/* The prerequisite screen sits on its own row under the phrase box. `.search`
-   is a flex row whose `input { flex: 1 }` would otherwise stretch the checkbox
-   across the whole width; flex-wrap plus a full-basis label puts the control
-   below the input without needing a second form element. */
-.search { flex-wrap: wrap; }
-.prereq-toggle {
-  flex: 0 0 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font: 14px/1.4 var(--sans);
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-.prereq-toggle input { flex: 0 0 auto; width: auto; margin: 0; padding: 0; }
+/* The button component lives in the shared block near the top of this file.
+   Nothing to restate here. */
 
 /* ------------------------------------- 12. RankProvenance (UX-DR16, FR18) */
 
 .provenance {
   font: 12px/1.6 var(--mono);
   color: var(--ink-dim);
-  background: var(--surface-sunk);
+  background: var(--card-sunk);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: var(--sp-2) var(--sp-3);
@@ -306,7 +508,7 @@ a:hover { color: var(--crimson-deep); }
 .results { list-style: none; counter-reset: r; margin: var(--sp-4) 0; padding: 0; }
 .results > li {
   counter-increment: r;
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: var(--sp-3) var(--sp-4) var(--sp-3) 56px;
@@ -319,9 +521,9 @@ a:hover { color: var(--crimson-deep); }
   display: flex; align-items: center; justify-content: center;
   font: 500 13px var(--mono);
   color: var(--ink-dim);
-  background: var(--surface-sunk);
+  background: var(--card-sunk);
   border-right: 1px solid var(--rule);
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-radius: var(--radius);
 }
 .results > li.uncertain { border-left: 4px solid var(--unknown); }
 
@@ -342,14 +544,6 @@ a:hover { color: var(--crimson-deep); }
   padding-top: var(--sp-3);
   border-top: 1px solid var(--rule);
 }
-.reqs > summary {
-  font: 600 15px/1.35 var(--sans);
-  color: var(--ink);
-  cursor: pointer;
-  padding: var(--sp-1) 0;
-}
-.reqs > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
-.reqs > summary .dim { font-weight: 400; font-size: 14px; }
 .reqs > .req-list, .reqs > .empty { margin-top: var(--sp-3); }
 
 /* Browse list (D-35). Sunk rather than raised: it is reference material on a
@@ -359,14 +553,6 @@ a:hover { color: var(--crimson-deep); }
   padding-top: var(--sp-3);
   border-top: 1px solid var(--rule);
 }
-.browse > summary {
-  font: 600 15px/1.35 var(--sans);
-  color: var(--ink);
-  cursor: pointer;
-  padding: var(--sp-1) 0;
-}
-.browse > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
-.browse > summary .dim { font-weight: 400; font-size: 14px; }
 .browse > .note { margin-top: var(--sp-2); }
 
 .r-badges .lead {
@@ -394,7 +580,7 @@ a:hover { color: var(--crimson-deep); }
   width: 14px; height: 14px;
   text-align: center;
   border: 1px solid var(--rule-strong);
-  border-radius: 2px;
+  border-radius: var(--radius);
   color: var(--ink-dim);
 }
 .days i.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
@@ -408,7 +594,7 @@ a:hover { color: var(--crimson-deep); }
   font-size: 13px;
   color: var(--unknown);
   background: var(--unknown-bg);
-  border-radius: 3px;
+  border-radius: var(--radius);
   padding: var(--sp-1) var(--sp-2);
   display: inline-block;
 }
@@ -418,7 +604,7 @@ a:hover { color: var(--crimson-deep); }
   border-left: 4px solid var(--unknown);
   background: var(--unknown-bg);
   padding: var(--sp-2) var(--sp-3);
-  border-radius: 0 3px 3px 0;
+  border-radius: var(--radius);
   font-size: 14px;
   margin: var(--sp-3) 0;
 }
@@ -440,12 +626,12 @@ a:hover { color: var(--crimson-deep); }
 /* --------------------------------------------- 15. AdviseeRow / tables */
 
 .grid { border-collapse: collapse; width: 100%; margin: var(--sp-2) 0 var(--sp-4);
-        background: var(--surface); border: 1px solid var(--rule);
+        background: var(--card); border: 1px solid var(--rule);
         border-radius: var(--radius); overflow: hidden; }
 .grid th {
   text-align: left; font: 600 11px/1.4 var(--sans);
   letter-spacing: .07em; text-transform: uppercase; color: var(--ink-dim);
-  background: var(--surface-sunk);
+  background: var(--card-sunk);
   border-bottom: 1px solid var(--rule-strong);
   padding: var(--sp-2) var(--sp-3);
 }
@@ -477,7 +663,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
     width: auto; bottom: auto; right: 0; height: 22px;
     justify-content: flex-start; padding-left: var(--sp-4);
     border-right: 0; border-bottom: 1px solid var(--rule);
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius);
   }
 }
 /* Wide content scrolls inside its own container, never the page body. */
@@ -509,9 +695,9 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 .not-recorded { color: var(--ink-dim); font-style: italic; }
 
 /* ------------------------------- 17. AppHeader signed-in state (UX-DR5)
-   Story 1.5 / D-33. Distinct from `.who`: that names whose record is on
-   screen, this names who is signed in, and an advisor acting on a student's
-   behalf (FR29) is both at once. */
+   Story 1.5 / D-33. The header's only identity now. It used to sit beside a
+   `.who` label naming whose record was on screen, which on every page but one
+   printed the same name and the same role twice in a row -- see base.html. */
 
 .signed-in { font-size: 13px; color: var(--ink-dim); }
 .signed-in b { color: var(--ink); font-weight: 600; }
@@ -528,25 +714,21 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 .demo-logins { margin-top: var(--sp-4); }
 
 /* --------------------------------------- 19. Sign-out control (Story 1.7)
-   A form, not a link, because sign-out is a POST. Styled down to a link so the
-   masthead does not grow a second primary button next to "Rank sections". */
+   A form, not a link, because sign-out is a POST. The button inside it wears
+   `.bubble`; the form is only here to carry the method. */
 
 .signout { display: inline; margin: 0; }
-.signout button {
-  background: none; border: 0; padding: 0; cursor: pointer;
-  font: 13px var(--sans); color: var(--crimson); text-decoration: underline;
-}
-.signout button:hover { color: var(--ink); }
 
 /* ------------------------------- 20. Sign-in screen (Story 1.5, UX-DR5)
  * The one screen with no app chrome: a campus photograph edge to edge and a
- * single opaque card, matching the Okta screen students already pass through
+ * single frosted card, matching the Okta screen students already pass through
  * to reach myBama. Two rules keep it honest:
  *   - The photograph is decoration only. Drop `signin-bg2.jpg` in and it
  *     appears; leave the folder empty and the crimson ground below it carries
  *     the screen unchanged (NFR4 — nothing on screen depends on an asset).
- *   - Nothing readable sits on the photograph except the footer line, which
- *     gets a scrim of its own. The form reads against --surface, always.
+ *   - Nothing readable sits on the photograph at all. The card is the only
+ *     thing on this screen, and the frost under it (see .signin-card) is what
+ *     lets it be translucent without the contrast depending on the picture.
  */
 
 .signin-page {
@@ -583,7 +765,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   will-change: transform;
 }
 
-[data-theme="dark"] .signin-page { background-color: #2A0E13; }
+[data-theme="dark"] .signin-page { background-color: #421A20; }
 [data-theme="dark"] .signin-page::before {
   background-image: linear-gradient(rgba(10, 6, 8, .50), rgba(10, 6, 8, .66)),
                     url("img/signin-bg2.jpg");
@@ -602,13 +784,34 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   padding: var(--sp-8) var(--sp-4) var(--sp-4);
 }
 
+/* Translucent, so the photograph behind it stays present as a colour through
+   the card instead of being punched out by a white rectangle -- and square,
+   like every other box in the app (--radius).
+ *
+ * The frost is what keeps that safe. `blur(20px)` plus the scrim already on
+ * the photograph resolves whatever is behind the card to a near-even light
+ * field before the .88 white is laid over it, so the text is measured against
+ * a known ground rather than against whichever part of the picture happens to
+ * fall under it: --ink lands at 13.3:1 over the card's lightest patch and
+ * 14.6:1 over its darkest, both far past AA.
+ *
+ * The one engine without backdrop-filter gets the @supports fallback below,
+ * which is simply the opaque card this used to be. Translucency is the
+ * finish; legibility is not allowed to depend on it.
+ */
 .signin-card {
   width: 100%;
   max-width: 24rem;
-  background: var(--surface);
-  border-radius: 4px;
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: blur(20px) saturate(1.08);
+  backdrop-filter: blur(20px) saturate(1.08);
+  border: 1px solid rgba(255, 255, 255, .34);
+  border-radius: var(--radius);
   box-shadow: 0 2px 4px rgba(0, 0, 0, .18), 0 12px 32px rgba(0, 0, 0, .22);
   overflow: hidden;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .signin-card { background: var(--surface); }
 }
 
 .signin-brand {
@@ -657,13 +860,13 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   background: var(--crimson);
   color: #fff;
   border: 1px solid var(--crimson);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .signin-page .signin button:hover {
   background: var(--crimson-deep);
   border-color: var(--crimson-deep);
 }
-[data-theme="dark"] .signin-page .signin button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
+[data-theme="dark"] .signin-page .signin button { background: #421A20; border-color: #421A20; color: #FCE4E9; }
 
 .signin-page .demo-logins {
   margin: var(--sp-6) 0 0;
@@ -673,19 +876,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 .signin-page .demo-logins .grid { font-size: 13px; }
 .signin-page .demo-logins .grid td,
 .signin-page .demo-logins .grid th { padding: var(--sp-2); }
-
-/* The footer line is the only text on the photograph, so it carries its own
-   scrim rather than trusting whichever image is behind it. */
-.signin-foot {
-  margin: var(--sp-6) 0 0;
-  padding: var(--sp-1) var(--sp-3);
-  border-radius: 3px;
-  background: rgba(20, 12, 14, .45);
-  color: #F2EDEE;
-  font-size: 12px;
-  text-align: center;
-}
-.signin-foot .who, .signin-foot .term { color: inherit; opacity: .85; }
 
 @media (max-width: 640px) {
   .signin-page main { padding: var(--sp-4) var(--sp-3); }
@@ -713,10 +903,10 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   html { scroll-behavior: smooth; }
 }
 
-/* The masthead now follows the page down. It is the only persistent way back
-   to the top of a long advisee list, and a header that leaves the screen is
-   most of what makes a page feel inert. */
-.masthead { position: sticky; top: 0; z-index: 20; }
+/* The masthead used to follow the page down. It cannot any more: it has no
+   surface of its own now, and a transparent bar pinned over scrolling
+   content just prints the header on top of the results. It scrolls away
+   with the rest of the page. */
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -727,15 +917,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
     .signin-page::before {
       animation: signin-parallax linear both;
       animation-timeline: scroll(root block);
-    }
-
-    /* The bar earns a shadow once there is anything underneath it, and loses
-       it again at the top. A flat bar over scrolled content reads as a
-       screenshot; a lifted one reads as a surface. */
-    .masthead {
-      animation: masthead-lift linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0 96px;
     }
   }
 }
@@ -762,11 +943,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   to   { transform: scale(1.13) translate3d(0, -2.5%, 0); }
 }
 
-@keyframes masthead-lift {
-  from { box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
-  to   { box-shadow: 0 2px 12px rgba(0, 0, 0, .20); }
-}
-
 @keyframes settle {
   from { opacity: .55; transform: translateY(10px); }
   to   { opacity: 1;   transform: none; }
@@ -779,14 +955,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
  */
 
 .plan { margin: var(--sp-4) 0 var(--sp-6); }
-.plan > summary {
-  font: 600 15px/1.35 var(--sans);
-  color: var(--ink);
-  cursor: pointer;
-  padding: var(--sp-1) 0;
-}
-.plan > summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
-.plan > summary .dim { font-weight: 400; font-size: 14px; }
 
 .plan-halves {
   display: grid;
@@ -796,12 +964,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 }
 
 .plan-half {
-  background: var(--surface);
+  background: var(--card);
   border: 1px dashed var(--rule-strong);   /* dashed: a plan, not a record */
   border-radius: var(--radius);
   padding: var(--sp-3) var(--sp-4);
 }
-.plan-half.is-satisfied { background: var(--surface-sunk); }
+.plan-half.is-satisfied { background: var(--card-sunk); }
 .plan-head { display: flex; align-items: baseline; gap: var(--sp-2); }
 .plan-name { font-weight: 600; flex: 1; }
 .plan-name .dim { font-weight: 400; font-size: 13px; }
@@ -825,15 +993,26 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
    rather than truncating, and the fixed-width columns sit either side of it. */
 .plan-title { flex: 1; min-width: 8ch; }
 .plan-credits { font: 500 13px var(--mono); color: var(--ink-dim); white-space: nowrap; }
+/* A note on a row the plan deliberately accepted, not an error on a rejected
+   one -- so it is set in the dim ink that passes AA (neutral-600, 5.95:1),
+   never in the refusal crimson. UX-DR27: it is a word, so it does not depend
+   on being noticed as a colour. */
+.plan-uncatalogued {
+  display: inline-block;
+  font: 500 12px/1 var(--sans);
+  color: var(--ink-dim);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  padding: 3px 8px;
+  margin-left: 2px;
+  white-space: nowrap;
+  /* Never part of the course name it sits beside. */
+  vertical-align: baseline;
+}
 
 /* Styled down to a link, like the sign-out control: a row of Remove buttons
    would out-shout the primary action below them. */
 .plan-remove { display: inline; margin: 0; }
-.plan-remove button {
-  background: none; border: 0; padding: 0; cursor: pointer;
-  font: 13px var(--sans); color: var(--crimson); text-decoration: underline;
-}
-.plan-remove button:hover { color: var(--ink); }
 
 /* The add form is a single wrapping row: four short fields and a button.
    Labels sit above their inputs so the prefix and number read as two fields
@@ -887,17 +1066,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 .plan-add label input { width: 100%; }
 .plan-add input::placeholder { color: var(--ink-dim); }
 .plan-add input:invalid:not(:placeholder-shown) { border-color: var(--open); }
-.plan-add button {
-  font: 600 15px/1.4 var(--sans);
-  padding: 9px var(--sp-4);
-  cursor: pointer;
-  background: var(--crimson);
-  color: #fff;
-  border: 1px solid var(--crimson);
-  border-radius: var(--radius);
-}
-.plan-add button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
-[data-theme="dark"] .plan-add button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
 
 @media (max-width: 640px) {
   .plan-halves { grid-template-columns: 1fr; }
@@ -930,17 +1098,6 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   border-radius: var(--radius);
 }
 .depth-form input::placeholder { color: var(--ink-dim); }
-.depth-form button {
-  font: 600 14px/1.4 var(--sans);
-  padding: 8px var(--sp-4);
-  cursor: pointer;
-  background: var(--crimson);
-  color: #fff;
-  border: 1px solid var(--crimson);
-  border-radius: var(--radius);
-}
-.depth-form button:hover { background: var(--crimson-deep); border-color: var(--crimson-deep); }
-[data-theme="dark"] .depth-form button { background: #4A1620; border-color: #4A1620; color: #F7E9EB; }
 
 /* ------------------------------------------- 24. Panels and the backdrop
  * Every region of a signed-in page sits in a panel: one box, one subject.
@@ -954,10 +1111,66 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
  * nesting reads as section > item rather than as two competing frames.
  */
 
-:root  { --panel: rgba(255, 255, 255, .88); --panel-rule: rgba(0, 0, 0, .10); }
-:root[data-theme="dark"] { --panel: rgba(22, 24, 29, .82); --panel-rule: rgba(255, 255, 255, .10); }
+/* Panel and card surfaces.
+ *
+ * The panels are glass: the photograph reads through them. Because what
+ * shows through is a photograph, the ratios below are WORST CASE -- every
+ * token measured against the panel composited over the scrim over the
+ * brightest region of the picture, not against one nominal colour. The
+ * binding constraint throughout is the dark-theme link colour, --crimson
+ * #E87C90, which is the first thing to fail as the panel lightens:
+ *
+ *   dark panel  rgba(47,49,56,.62)  worst: ink 10.4  ink-dim 6.3  crimson 4.9
+ *                                          ok 7.4  progress 5.4  unknown 7.6
+ *   light panel rgba(255,255,255,.72) worst: ink 14.7 ink-dim 5.5 crimson 7.3
+ *   card (opaque #1D1F24):            ink 12.68  ink-dim 7.72  crimson 6.06
+ *                                     ok 9.05  progress 6.70  unknown 9.37
+ *
+ * The scrim is what makes this safe. It is heavy on purpose -- the ground
+ * has to resolve to a near-even field before anything translucent can be
+ * laid on it and still be measured.
+ *
+ * Cards nest the other way round in the two themes, and deliberately. In
+ * light, a card is raised off its panel and goes whiter. In dark it cannot --
+ * lighter means less contrast, and crimson runs out first -- so a card is a
+ * well cut INTO the panel instead. Both are the idiom of their own theme, and
+ * both keep section > item legible, which a card the same value as its panel
+ * does not.
+ */
+:root {
+  --panel:      rgba(255, 255, 255, .72);
+  --panel-rule: rgba(0, 0, 0, .10);
+  --card:       #FFFFFF;
+  --card-sunk:  #F2F3F4;
+}
+:root[data-theme="dark"] {
+  --panel:      rgba(47, 49, 56, .62);
+  --panel-rule: rgba(255, 255, 255, .13);
+  --card:       #1D1F24;
+  --card-sunk:  #16181D;
+}
 
-.app { min-height: 100vh; background-color: var(--page); }
+/* ---------------------------------------------- the page-height model
+ * The footer is required to be at the END of the page with nothing after it.
+ * It was not: `body` was a plain block, so on a short page the footer stopped
+ * wherever the content stopped and the fixed photograph below it carried on
+ * to the bottom of the window -- half a screen of picture after the footer.
+ *
+ * A flex column with a growing `main` is the whole fix. On a short page
+ * `main` stretches and the footer lands on the bottom edge; on a long one
+ * nothing changes. `flex-shrink: 0` on the chrome keeps the bars from being
+ * squeezed when the content is taller than the viewport.
+ */
+.app {
+  min-height: 100vh;
+  background-color: var(--page);
+  display: flex;
+  flex-direction: column;
+}
+.app > main { flex: 1 0 auto; }
+.app > .ua-brandbar,
+.app > .masthead,
+.app > .ua-footer { flex: 0 0 auto; }
 
 /* Same construction as the sign-in backdrop: its own fixed layer, so it can
    be transformed and so content scrolls across a stationary photograph. */
@@ -966,7 +1179,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   position: fixed;
   inset: 0;
   z-index: -1;
-  background-image: linear-gradient(rgba(10, 8, 10, .55), rgba(10, 8, 10, .72)),
+  /* A heavier scrim than before, and heaviest at the top. The photograph is
+     atmosphere, not content: it has to resolve to a near-even dark ground so
+     that a panel can be told apart from it wherever it happens to sit, and
+     so the page head can be set on it unboxed. The measured ratios in the
+     surface block above assume a scrim in this range. */
+  background-image: linear-gradient(rgba(10, 8, 10, .74), rgba(10, 8, 10, .82)),
                     url("img/explore-bg1-web.jpg");
   background-size: cover;
   background-position: center;
@@ -976,7 +1194,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   will-change: transform;
 }
 :root:not([data-theme="dark"]) .app::before {
-  background-image: linear-gradient(rgba(250, 250, 250, .70), rgba(250, 250, 250, .82)),
+  background-image: linear-gradient(rgba(250, 250, 250, .88), rgba(250, 250, 250, .94)),
                     url("img/explore-bg1-web.jpg");
 }
 
@@ -996,12 +1214,99 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   to   { transform: scale(1.12) translate3d(0, -2%, 0); }
 }
 
+/* ------------------------------------------------------- the page head
+ * The student's name is the title of the page, not one of its boxes. In a
+ * panel it read as a fourth card of equal weight to the search and the
+ * requirements; out of one it says whose record this is and then gets out of
+ * the way. It is the only text allowed on the photograph unboxed, which it
+ * can afford because it is large and because the backdrop scrim is strongest
+ * at the top of the page.
+ */
+.page-head { margin: 0 0 var(--sp-6); }
+.page-head h1 {
+  font-size: var(--fs-xlarge);
+  line-height: 1.1;
+  margin: 0 0 var(--sp-1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+:root:not([data-theme="dark"]) .page-head h1 { text-shadow: none; }
+.page-head h1 { color: var(--on-bd); }
+/* Unboxed, so dim text here is --on-bd-dim, not --ink-dim. See the tokens. */
+.page-head .note { margin: 0; color: var(--on-bd-dim); }
+.page-head .depth-study { margin-top: var(--sp-2); }
+.page-head .depth-study > summary { color: var(--on-bd-dim); }
+.page-head .depth-study > summary strong { color: var(--on-bd); }
+
+/* ------------------------------------------------------------ the deck
+ * One column until there is something to put beside the search, then two:
+ * the work on the left, the standing record on the right. This is what the
+ * width is for -- the page was capped at 1000px with a single column of
+ * boxes down the middle of it, so most of a wide screen was photograph.
+ *
+ * `minmax(0, …)` on both tracks, because the result rows contain long
+ * unbroken course titles (UX-DR25 forbids truncating them) and an `auto`
+ * minimum would let one of those push the column wider than its share.
+ */
+/* The deck is the page's measure, and the page head sits inside it so that
+   one container governs both: at content width the title lines up with the
+   single column under it, and in the split layout it spans both tracks and
+   lines up with the left one. */
+.deck { max-width: var(--w-content); margin: 0 auto; }
+
+@media (min-width: 64rem) {
+  .deck.is-split {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: var(--sp-6);
+    align-items: start;
+  }
+  .deck.is-split .page-head { grid-column: 1 / -1; }
+  /* Only once the two stacks are side by side. In one column they are not
+     two columns, they are one run of panels: `deck-main` ends with the
+     search box and `deck-side` begins with the plan, and trimming the
+     trailing margin there closed the gap between those two and only those
+     two. Every other panel on the page kept its --sp-4 and the first pair
+     sat welded together. */
+  .deck.is-split .deck-main > :last-child,
+  .deck.is-split .deck-side > :last-child { margin-bottom: 0; }
+
+  /* The record column is half the width the requirement and plan grids were
+     laid out for, so they stop being two-up in it. UX-DR25 forbids
+     truncating a course title, which means the only other option is for
+     them to wrap to three lines in a 470px track. */
+  .deck.is-split .deck-side .req-list,
+  .deck.is-split .deck-side .plan-halves { grid-template-columns: 1fr; }
+  /* The record column is reference: it stays in view while the results are
+     scrolled, which is the point of putting it beside them rather than
+     above. Capped so a student with many requirements still scrolls it. */
+  .deck.is-split .deck-side {
+    position: sticky;
+    top: calc(var(--sp-6) + 56px);
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    /* Deliberately NOT overscroll-behavior: contain. The record column is a
+       scroll region inside a scrolling page, and containing it would stop
+       the wheel at the end of the column instead of carrying on down the
+       results -- which is the one thing a reader is most likely to do. */
+  }
+}
+
+/* ------------------------------------------------------------- panels */
+
+/* One flat frosted field with one rule all the way round it. The top edge
+   used to be lit a value lighter than the other three (--panel-edge, now
+   gone) to fake a bevel, and the search panel carried a 3px crimson cap on
+   top of that -- so the first thing read on every page was a band of colour
+   above the words rather than the words. A panel is a region of a document:
+   its four edges are the same edge. */
 .panel {
   background: var(--panel);
   border: 1px solid var(--panel-rule);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: var(--sp-4);
   margin: 0 0 var(--sp-4);
+  box-shadow: var(--lift-2);
   /* Frosted rather than opaque: the photograph stays present as a colour
      behind the content without ever competing with it for legibility. */
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
@@ -1009,6 +1314,37 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
 }
 .panel > :first-child { margin-top: 0; }
 .panel > :last-child { margin-bottom: 0; }
+
+/* The link out of a capped list. Inside a <summary>, so it has to sit above
+   the disclosure's own click target or opening the list would be the only
+   thing a click could ever do. */
+.show-all {
+  position: relative;
+  z-index: 1;
+  margin-left: .5ch;
+  font: 500 13px var(--sans);
+  white-space: nowrap;
+}
+
+/* The refusal page (templates/error.html). Story 1.6 answers "not yours" and
+   "not there" with the same 404, which makes this one of the most-reached
+   pages in the product rather than an edge case -- and it was rendering as
+   Werkzeug's stock white Times page, inside a dark crimson app, reading to
+   every tester as a crash. Narrower than the content measure because it is
+   three short paragraphs and nothing else; centred because there is no
+   surrounding page to align to. */
+.panel-error {
+  max-width: 54ch;
+  margin-inline: auto;
+  margin-block: var(--sp-6) 0;
+}
+.panel-error h1 { margin-bottom: var(--sp-2); }
+.panel-error .lede { font-size: 17px; line-height: 1.55; }
+.panel-error .note { color: var(--ink-dim); }
+.error-actions { margin-top: var(--sp-4); }
+/* The bubble is an <a> here, not a <button>: same shape, and it still needs
+   the underline removed that the link rule gives every other anchor. */
+.error-actions .bubble { display: inline-block; text-decoration: none; }
 
 /* A panel is already a box; the headings inside it do not need a rule under
    them as well. */
@@ -1019,17 +1355,248 @@ summary { cursor: pointer; font-size: 14px; color: var(--crimson); }
   font-size: 18px;
 }
 
-/* The identity panel: name, standing, and the depth study, in that order and
-   nothing else. */
-.panel-id h1 { margin-bottom: var(--sp-1); }
-.panel-id .note { margin: 0 0 var(--sp-2); }
+/* ---- variants. `.panel` on its own is the quiet default: a region of
+   reference material. The two below are the exceptions, and they are the
+   whole of the hierarchy -- previously every region was the same box, so the
+   primary action looked like a sibling of a collapsed accordion. */
+
+/* Primary. The phrase box is what the screen exists for. The crimson cap it
+   used to wear across the top is gone; what marks it now is room and type --
+   more padding than any other panel and the only heading on the page set in
+   the display size, which is hierarchy carried by the content rather than by
+   a band of colour laid above it. */
+.panel-search {
+  padding: var(--sp-6);
+}
+.panel-search > h2 {
+  font: 600 var(--fs-medium)/1.25 var(--serif);
+  margin-bottom: var(--sp-4);
+}
+.panel-search .search { margin: 0; }
+
+/* The results region. Boxed like everything else, but the heading carries
+   the count, so it is the one panel whose h2 is a statement of fact. */
+.panel-results > h2 { font-size: 19px; }
+
+/* Reference panels in the record column sit back: smaller heading, tighter
+   padding, no crimson. They are read second by design. */
+.deck-side > .panel { padding: var(--sp-3) var(--sp-4); }
+.deck-side > .panel > summary { font-size: 14px; }
 
 /* Panels replace the <details> margin collapse these sections used to rely
    on, and a details-as-panel keeps its summary flush with the panel edge. */
 details.panel { padding: var(--sp-3) var(--sp-4); }
 details.panel > summary { padding: 0; }
-details.panel[open] > summary { margin-bottom: var(--sp-2); }
+details.panel[open] > summary {
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--panel-rule);
+}
+
+/* An empty state standing on its own is a region of the page like any other,
+   so it is boxed like one rather than left floating on the photograph. */
+.empty {
+  background: var(--panel);
+  border: 1px dashed var(--panel-rule);
+  box-shadow: var(--lift-1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  margin-bottom: var(--sp-4);
+}
+/* Inside a panel it is an item, not a region: a panel drawn on a panel reads
+   as a mistake. It goes back to being a plain dashed card. */
+.panel .empty {
+  background: var(--card);
+  border-color: var(--rule-strong);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin-bottom: 0;
+}
 
 @media (max-width: 640px) {
-  .panel { padding: var(--sp-3); border-radius: 10px; }
+  .panel { padding: var(--sp-3); }
+  .panel-search { padding: var(--sp-4); }
+  .page-head h1 { font-size: var(--fs-large); }
+}
+
+/* ------------------------------- 25. UA brand chrome (Minerva brand-ui)
+ * BrandBar above everything, universal footer below everything, cookie
+ * notice over the lot. These are the University's required elements; see
+ * the caveat in base.html about this being a rebuild rather than the
+ * official snippet.
+ *
+ * They sit OUTSIDE the app's own theme switch: the brand bar is crimson and
+ * the footer is dark on every page, light or dark, because they are the
+ * University's chrome rather than this application's.
+ */
+
+/* A thin strip, not a slab, and now the only bar on the page: the row below
+   it is bare text on the backdrop. It takes the footer's primary-900 rather
+   than primary-500, so the University's two required elements -- the strip
+   at the top and the universal footer at the bottom -- are visibly the same
+   piece of chrome bracketing the page.
+   #FCE4E9 on #421A20 is 12.44:1. */
+.ua-brandbar {
+  position: relative;
+  z-index: 30;
+  padding: 0 var(--gutter);
+  background: #421A20;                 /* primary-900, as the footer */
+  color: #FCE4E9;                      /* 12.44:1 */
+  font-size: var(--fs-xsmall);
+}
+.ua-brandbar .bar-inner { min-height: 32px; }
+.ua-brandbar a { color: #FCE4E9; }
+.ua-brandbar a:hover { color: #FFFFFF; }
+
+/* The wordmark stands in for the licensed mark. Set in the serif at a tight
+   tracking so it reads as a lockup rather than as a sentence. */
+.ua-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4em;
+  color: #FCE4E9;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ua-wordmark:hover { color: #FFFFFF; text-decoration: underline; }
+.ua-wordmark-the {
+  font: 500 9px/1 var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .92;
+}
+/* Set in caps. The licensed wordmark is all-caps and this type stand-in
+   should read the same way; the tracking is opened up because caps at this
+   size set tight otherwise. The DOM text stays "Alabama" so it is not
+   shouted at a screen reader. */
+.ua-wordmark-name {
+  font: 600 14px/1 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.ua-brandbar-nav { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
+.ua-brandbar-nav a { color: #FCE4E9; text-decoration: none; }
+.ua-brandbar-nav a:hover { color: #FFFFFF; text-decoration: underline; }
+
+/* The campus-wide menu, collapsed as it is on ua.edu. <details> rather than
+   script: the only JavaScript on the page is the cookie dismissal. */
+.ua-campus-menu { margin: 0; position: relative; }
+.ua-campus-menu > summary {
+  cursor: pointer;
+  color: #FCE4E9;
+  font-size: var(--fs-xsmall);
+  list-style: none;
+}
+.ua-campus-menu > summary::-webkit-details-marker { display: none; }
+.ua-campus-menu > summary::after { content: " \25BE"; }
+.ua-campus-menu[open] > summary::after { content: " \25B4"; }
+.ua-campus-links {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--sp-2));
+  z-index: 40;
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 11rem;
+  padding: var(--sp-3);
+  /* One step up from the strip, which is primary-900 itself now -- at the
+     same value the open menu had no edge against the bar it hangs from. */
+  background: #58232A;                 /* primary-800 */
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+.ua-campus-links a { color: #FCE4E9; }  /* primary-50 — 12.44:1 */
+
+/* Nothing at the top of the page sticks now: the strip is an identity badge
+   with no reason to persist, and the row below it has no surface to pin. */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 50;
+  padding: var(--sp-2) var(--sp-3);
+  background: #FFFFFF;
+  color: #9E1B32;
+}
+.skip-link:focus { left: var(--sp-2); top: var(--sp-2); }
+
+/* No top margin. The footer is placed by the page-height model in section 24
+   -- `main` grows and the footer lands at the bottom edge -- and a margin
+   here would reopen a strip of photograph between the content and the
+   footer on exactly the short pages that model exists to fix. */
+.ua-footer {
+  position: relative;
+  z-index: 10;
+  padding: var(--sp-6) var(--gutter);
+  background: #421A20;                 /* primary-900 */
+  color: #FCE4E9;                      /* 12.44:1 */
+  font-size: var(--fs-xsmall);
+  text-align: center;
+}
+.ua-footer .bar-inner { flex-direction: column; gap: 0; }
+.ua-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+.ua-footer a { color: #FCE4E9; }
+.ua-footer a:hover { color: #FFFFFF; }
+.ua-copyright { margin: 0; max-width: none; }
+/* Said plainly, because the chrome above it is the University's and this
+   application is not. */
+.ua-prototype-note { margin: var(--sp-1) 0 0; max-width: none; opacity: .72; }
+
+/* Anchored to the bottom edge as a full-width bar in the footer's own
+   colour. As a floating white card it read as an unrelated popup marooned on
+   the photograph with nothing to attach to; as a bar it is the bottom of the
+   page furniture, continuous with the footer it sits over.
+   #FCE4E9 on #421A20 is 12.44:1; the Accept button is #9E1B32 on #FFFFFF,
+   7.90:1. */
+.ua-cookie {
+  position: fixed;
+  z-index: 60;
+  left: 0; right: 0; bottom: 0;
+  padding: var(--sp-3) var(--gutter);
+  background: #421A20;                 /* primary-900 */
+  color: #FCE4E9;                      /* 12.44:1 */
+  border-top: 3px solid #9E1B32;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, .35);
+  font-size: var(--fs-xsmall);
+}
+.ua-cookie .bar-inner { flex-wrap: nowrap; }
+.ua-cookie p { margin: 0; max-width: 78ch; }
+.ua-cookie a { color: #FCE4E9; }
+.ua-cookie a:hover { color: #FFFFFF; }
+.ua-cookie button {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font: 600 var(--fs-xsmall)/1.4 var(--sans);
+  padding: var(--sp-2) var(--sp-6);
+  cursor: pointer;
+  background: #FFFFFF;
+  color: #9E1B32;                      /* 7.90:1 */
+  border: 1px solid #FFFFFF;
+  border-radius: var(--radius);
+}
+.ua-cookie button:hover { background: #FCE4E9; border-color: #FCE4E9; color: #70202C; }
+
+/* Minerva's three largest type steps grow on wide screens. */
+@media (min-width: 77rem) {
+  :root {
+    --fs-large: 2.25rem; --fs-xlarge: 3rem; --fs-xxlarge: 4.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  :root { --gutter: var(--sp-3); }
+  .ua-brandbar .bar-inner { gap: var(--sp-2); }
+  .ua-brandbar-nav { gap: var(--sp-3); }
+  .ua-cookie .bar-inner { flex-wrap: wrap; text-align: center; }
+  .ua-cookie p { flex: 1 0 100%; }
+  .ua-cookie button { margin: 0 auto; }
 }

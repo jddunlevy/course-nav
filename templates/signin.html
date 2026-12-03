@@ -3,18 +3,30 @@
 
 {# Story 1.5. The sign-in screen drops the app chrome and runs the campus
    photograph full-bleed behind a single card, the way the Okta screen students
-   already pass through every morning does. The card itself is opaque surface,
-   so the form's contrast never depends on which photograph is behind it. #}
+   already pass through every morning does. The card is translucent and frosted
+   (.signin-card), which is a finish and not a dependency: the blur resolves
+   whatever is behind it to an even field before the near-white is laid over
+   it, and the engine without backdrop-filter gets an opaque card instead. #}
 {% block theme %}light{% endblock %}
+{# The theme control belongs to the signed-in app, so the restore script is
+   dropped here too: this screen is light for everyone, and a reader who
+   chose dark inside the app should not have their sign-in page follow them
+   out. The card reads light either way, so nothing here depends on it. #}
+{% block themescript %}{% endblock %}
 {% block body_class %}signin-page{% endblock %}
+{# No chrome at all here. UA requires the brand bar, universal footer and
+   cookie notice on an official site, so this override is the thing to
+   revisit if this ever becomes one. #}
 {% block masthead %}{% endblock %}
+{% block brandbar %}{% endblock %}
+{% block brandfooter %}{% endblock %}
 
 {% block content %}
 
 <div class="signin-card">
 
-  {# Wordmark plate. The signed-out state UX-DR5 asks for lives on the line
-     under the card, since there is no header here to carry it. #}
+  {# Wordmark plate. With no header on this screen it is the only thing
+     naming the product, so it carries the sub-line as well. #}
   <div class="signin-brand">
     <span class="wordmark">Course Navigator</span>
     <span class="wordmark-sub">New College &middot; The University of Alabama</span>
@@ -59,14 +71,8 @@
         <tr><td><code>jreyes</code></td><td class="role">student</td>
             <td><code>navigator</code></td></tr>
       </table>
-      <p class="note dim">Every seeded user signs in with this password.</p>
     </details>
   </div>
 </div>
-
-<p class="signin-foot">
-  <span class="who">not signed in</span> &middot;
-  <span class="term">{{ term_label }}</span>
-</p>
 
 {% endblock %}

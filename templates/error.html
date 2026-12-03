@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{# The refusal page. Story 1.6 answers "not yours" and "not there" with the
+   same 404 so that a refusal cannot be used to discover which records exist,
+   which makes this page part of the authorisation design rather than an edge
+   case -- and means its wording must not distinguish the two either. It says
+   what happened, says the session is still live (it is, and the stock
+   Werkzeug page's blank whiteness read as a logout), and offers the way back.
+
+   UX-DR34: the thing that is absent is stated, not left blank. #}
+
+{% block title %}
+  {%- if code == 404 %}Not found{% elif code == 405 %}Not available{% else %}Something went wrong{% endif %} — Course Navigator
+{%- endblock %}
+
+{% block content %}
+<div class="deck">
+  <div class="panel panel-error">
+    {% if code == 404 %}
+    <h1>We could not open that page</h1>
+    <p class="lede">
+      Either it does not exist, or it is a record you are not able to view.
+      We do not say which &mdash; telling you would let anyone work out whose
+      records exist by trying addresses.
+    </p>
+    {% elif code == 405 %}
+    <h1>That address cannot be opened directly</h1>
+    <p class="lede">
+      This address only answers a form submission, so there is nothing to show
+      when it is opened as a link or a bookmark.
+    </p>
+    {% else %}
+    <h1>Something went wrong at our end</h1>
+    <p class="lede">
+      The page could not be built. Nothing you were looking at has been
+      changed. If it happens again, tell whoever is running this prototype
+      what you were doing.
+    </p>
+    {% endif %}
+
+    {% if signed_in_user %}
+    <p class="note">
+      You are still signed in as <b>{{ signed_in_user.display_name }}</b>.
+      Your session has not ended.
+    </p>
+    <p class="error-actions">
+      <a class="bubble" href="{{ url_for('home') }}">Go to my own page</a>
+    </p>
+    {% else %}
+    <p class="note">You are not signed in.</p>
+    <p class="error-actions">
+      <a class="bubble" href="{{ url_for('signin') }}">Sign in</a>
+    </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

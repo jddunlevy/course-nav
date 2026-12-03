@@ -29,6 +29,10 @@ the same as "nothing is filtered". A section that closes nothing AND matches
 nothing scores zero and is dropped (`if score <= 0`), and a section below
 RELEVANCE_FLOOR that closes nothing is counted but never listed. Both have
 always been true here; the grouping below just makes them visible.
+
+The one screen the caller may apply on top of this is `filter_requirement()`.
+The prerequisite screen that used to sit beside it is gone -- see the note
+where it stood.
 """
 
 import math
@@ -102,66 +106,69 @@ W_MUST = 1.5        # a must-include bucket (one Literature, one History) is wor
 W_RELEVANCE = 2.0
 W_BOTH = 0.75       # D-19: genuine dual fit, now gated on RELEVANCE_FLOOR
 
-# Also hand-set against the test phrases, not learned. 0.25 is the cut
-# build_reason() already calls "strong match to your phrase", so the floor and
-# the prose cannot disagree. On "climate policy" it admits GY 302 Climatology
+# Also hand-set against the test phrases, not learned. 0.25 is the cut at which
+# build_reason() begins claiming a topical match at all, so the floor and the
+# prose cannot disagree about MEMBERSHIP; how strong the claim is once a row is
+# admitted is graduated separately, by match_strength() just below. On
+# "climate policy" it admits GY 302 Climatology
 # (0.5912) and excludes BSC 471 Plant Physiology (0.2352) and MLC 362 Applied
 # Linguistics (0.1729). Fragile: BSC 471 clears exclusion by only 0.015 of a
 # relative unit, and relevance is normalised against the term's own best match,
 # so 0.25 of a weak maximum is still weak.
 RELEVANCE_FLOOR = 0.25
 
+# The floor admits a row to group 1; these say how well it actually did once it
+# is there. Without them every admitted row read "strong match to your phrase"
+# -- 219 of 248 rows on one search, spanning scores from 1.00 to 0.29, which is
+# a label nearly everything earns and therefore tells the reader nothing. The
+# first seven results for "climate policy" scored 1.00, 0.94, 0.91, 0.72, 0.64,
+# 0.64, 0.64 and carried one identical caption.
+#
+# The cuts are hand-set like RELEVANCE_FLOOR and W_* above, and they are read
+# against the same NORMALISED score, so they describe a row's standing in this
+# result set rather than an absolute quality: "strong" means near the best this
+# phrase found in the term, not good in any larger sense.
+STRONG_MATCH = 0.75
+GOOD_MATCH = 0.45
 
-# --- Prerequisite screen -------------------------------------------------
+
+def match_strength(relevance_score):
+    """'strong' / 'good' / 'partial', for a score already past the floor."""
+    if relevance_score >= STRONG_MATCH:
+        return "strong"
+    if relevance_score >= GOOD_MATCH:
+        return "good"
+    return "partial"
+
+
+# --- The prerequisite screen, removed -------------------------------------
+#
+# There was a "hide courses with a listed prerequisite" toggle here and on the
+# result page. It is gone, and it is worth recording why rather than leaving
+# the next reader to re-derive it.
 #
 # There is no prerequisite ENTITY in this schema -- it was deferred as
-# optional-for-v1 (schema.sql:12) -- so this is a TEXT screen over Banner's
-# sectionText and the catalog description, and it is the weakest thing feeding
-# the page. It can only find a prerequisite somebody wrote down in prose: 376
-# of 9,621 offerings match any pattern below, so the other 9,245 come back
-# clean whether or not they actually have one. MATH 125 and BSC 115 both carry
-# real prerequisites and both come back clean. The UI must therefore say
-# "none listed" and never "none" -- see results.html.
-PREREQ_PATTERNS = [
-    r"prereq",                                         # 131 offerings
-    r"instructor permission required",                 # 121
-    r"permission of",                                  # 118
-    r"(?:junior|senior|graduate|sophomore) standing",  # 35
-    r"placement (?:exam|and)",                         # 16
-    r"formal application",                             # 9
-    r"minimum grade of",                               # 4
-    r"consent of",                                     # 1
-]
-PREREQ_RE = re.compile("|".join(PREREQ_PATTERNS), re.I)
-
-
-def has_prerequisite(offering):
-    """True when a prerequisite is WRITTEN DOWN for this section.
-
-    False means "nothing said so", not "no prerequisite". The two are not the
-    same thing here, and no caller may render them as though they were.
-    """
-    return bool(PREREQ_RE.search(" ".join(filter(None, [
-        offering.get("section_text"), offering.get("description")]))))
-
-
-def filter_no_prereq(results):
-    """Drop the results whose course lists a prerequisite.
-
-    Returns (kept, hidden_count). Kept separate from rank() so the page can
-    state how many rows the toggle removed: a filter that silently shrinks a
-    result set is indistinguishable from a ranker that got worse.
-    """
-    kept = [r for r in results if not r["has_prereq"]]
-    return kept, len(results) - len(kept)
+# optional-for-v1 (schema.sql:12) -- so the screen could only ever be a TEXT
+# search over Banner's sectionText and the catalog description. It found a
+# prerequisite when somebody had written one down in prose: 376 of 9,621
+# offerings matched, so the other 9,245 came back clean whether or not they
+# actually had one. MATH 125 and BSC 115 both carry real prerequisites and both
+# came back clean.
+#
+# So the control's false-negative rate was somewhere near 96% of its own
+# subject matter, and no wording fixes that. The page said "listed" and carried
+# a caveat under it, and a filter that has to disclaim itself in a paragraph is
+# not a filter -- a student ticking "hide courses with a prerequisite" and
+# being shown courses with prerequisites has been told something false by the
+# interface regardless of what the small print says. Bringing it back needs a
+# prerequisite table, not better copy.
 
 
 def filter_requirement(results, requirement_code):
     """Keep only the results that close one named requirement.
 
-    Returns (kept, hidden_count), like filter_no_prereq, and for the same
-    reason: the page states how many rows the narrowing removed rather than
-    quietly serving a smaller set.
+    Returns (kept, hidden_count): the page states how many rows the narrowing
+    removed rather than quietly serving a smaller set.
 
     A course can close several requirements at once, so this is membership in
     `buckets_closed`, not equality. Courses that close nothing carry an empty
@@ -246,7 +253,6 @@ def rank(index, outstanding, phrase, open_only=True):
             "bucket_score": round(bucket_score, 4),
             "relevance_score": relevance_score,
             "flag": "topic_uncertain" if uncertain else "ranked",
-            "has_prereq": has_prerequisite(o),
             "buckets_closed": closed,
             "reason": build_reason(o, closed, relevance_score, uncertain),
         })
@@ -269,13 +275,6 @@ def rank(index, outstanding, phrase, open_only=True):
         key = (r["offering"]["subject"], r["offering"]["course_number"])
         if key in best:
             best[key]["other_sections"] += 1
-            # A prerequisite is a property of the COURSE, but sectionText is
-            # per-section and the sort above picks the representative on
-            # relevance alone. Without this OR, whether MATH 112 looks
-            # prerequisite-free depends on which of its CRNs happened to sort
-            # first -- the filter would be nondeterministic across terms.
-            best[key]["has_prereq"] = (best[key]["has_prereq"]
-                                       or r["has_prereq"])
         else:
             r["other_sections"] = 0
             best[key] = r
@@ -371,7 +370,7 @@ def build_reason(offering, closed, relevance_score, uncertain):
         parts.append("topic rotates each term and the catalog description is "
                      "generic -- cannot determine fit, ask your advisor")
     elif relevance_score >= RELEVANCE_FLOOR:
-        parts.append("strong match to your phrase")
+        parts.append("%s match to your phrase" % match_strength(relevance_score))
     # Below the floor the reason says NOTHING about the phrase. Such a row can
     # only reach the page inside group 3, whose heading promises closure and not
     # topical fit -- which is exactly what lets group 3 sort on sub-floor

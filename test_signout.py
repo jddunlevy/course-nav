@@ -93,8 +93,20 @@ def main():
     c3 = client_for("dwhitfield")
     acting = c3.get("/advisor/{}/student/{}".format(dana["advisor_id"], advisee))
     passed &= check("AC3 the advisor is acting for a student", acting.status_code, 200)
-    passed &= check("AC3 the acting-as banner is on that page",
-                    "You are acting as" in acting.get_data(as_text=True), True)
+    # The "You are acting as X" bar that used to run under the header is gone:
+    # the masthead already names the signed-in advisor and their role and the
+    # page head names the student, so the bar was a third statement of the two
+    # facts either side of it. What AC 3 needs is that this page IS the student's
+    # record and that it has a way back out, which is the link the bar's left
+    # half became.
+    acting_body = acting.get_data(as_text=True)
+    passed &= check("AC3 the page is the student's record",
+                    conn.execute("SELECT name FROM student WHERE student_id = ?",
+                                 (advisee,)).fetchone()["name"] in acting_body,
+                    True)
+    passed &= check("AC3 and offers the way back to the advisee list",
+                    'href="/advisor/{}"'.format(dana["advisor_id"]) in acting_body,
+                    True)
     out = c3.post("/signout")
     passed &= check("AC3 sign-out goes to a bare /signin with no next",
                     "next" in out.headers.get("Location", ""), False)

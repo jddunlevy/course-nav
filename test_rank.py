@@ -170,8 +170,18 @@ def main():
     passed &= check("below-floor reason claims no topical fit",
                     "phrase" in by_id(g["requirement_only"], 3)["reason"], False)
     passed &= check("at-floor reason claims the match",
-                    "strong match to your phrase"
+                    "match to your phrase"
                     in by_id(g["relevant"], 2)["reason"], True)
+    # ...but only as the weakest of the three claims. Every admitted row used
+    # to read "strong match" -- 219 of 248 rows on one search, from 1.00 down
+    # to 0.29 -- so the label was worthless. A row sitting exactly on the floor
+    # is the least convincing match there is and must not claim otherwise.
+    passed &= check("at-floor reason does NOT claim a strong match",
+                    "strong match" in by_id(g["relevant"], 2)["reason"], False)
+    passed &= check("match_strength bands on the normalised score",
+                    [rank.match_strength(s)
+                     for s in (1.0, 0.75, 0.74, 0.45, 0.44, 0.25)],
+                    ["strong", "strong", "good", "good", "partial", "partial"])
 
     # 2. group 1 orders on relevance alone (TD-4)
     g = grouped(B, B_SIMS)

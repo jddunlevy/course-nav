@@ -67,37 +67,34 @@
   </li>
 {% endmacro %}
 
-{% block who %}
-  {%- if viewer_role == 'advisor' -%}
-    <span class="who">advisor view</span>
-  {%- else -%}
-    <span class="who">{{ student.name }} &middot; student</span>
-  {%- endif -%}
-{% endblock %}
+{# Nothing is added to the header here. It names who is signed in and their
+   role, and that is the whole of it -- see the note on the masthead in
+   base.html for why the second label that used to sit beside it is gone,
+   along with the acting-as bar that used to sit under it. The way back to
+   the advisee list is the "Advisees" link in the page head below. #}
 
-{# 1. AppHeader third state — the acting-as banner (UX-DR5) #}
-{% block subheader %}
-{% if viewer_role == 'advisor' %}
-<div class="acting-as">
-  <a href="{{ url_for('advisor_view', advisor_id=advisor_id) }}">&larr; Advisees</a>
-  &nbsp;&middot;&nbsp; You are acting as <b>{{ student.name }}</b>.
-</div>
-{% endif %}
-{% endblock %}
+{# Each open requirement links to the sections offered this term that close
+   it. With a depth study recorded they arrive ranked against the student's
+   own words (?q=<label>&req=<code>); with none, the link is ?req=<code>
+   alone and the page lists every course that closes the requirement,
+   unranked, which is what it says it is doing.
 
-{# Each open requirement links to a search for it: the sections offered this
-   term that close it, ranked against the student's own depth-study words
-   (?q=<label>&req=<code>). No label means nothing to rank against, so the name
-   stays plain text rather than becoming a link to an unranked list. #}
+   This used to be plain text whenever the label was empty, on the reasoning
+   that a link with nothing to rank against would look like the same answer.
+   It read as a dead end instead: a freshman with no depth study recorded --
+   the one person on this screen least able to type a phrase -- had five
+   requirement names on the page and not one of them was clickable. The
+   unranked list is a worse answer than a ranked one and a far better answer
+   than none. #}
 {% macro req_name(r) -%}
-  {%- if student.depth_study_label and not r.satisfied -%}
+  {%- if not r.satisfied -%}
     {%- if viewer_role == 'advisor' -%}
       {%- set href = url_for('advisor_student_view', advisor_id=advisor_id,
                              student_id=student.student_id,
-                             q=student.depth_study_label, req=r.code) -%}
+                             q=student.depth_study_label or none, req=r.code) -%}
     {%- else -%}
       {%- set href = url_for('student_view', student_id=student.student_id,
-                             q=student.depth_study_label, req=r.code) -%}
+                             q=student.depth_study_label or none, req=r.code) -%}
     {%- endif -%}
     <a href="{{ href }}">{{ r.name }}</a>
   {%- else -%}
@@ -107,7 +104,31 @@
 
 {% block content %}
 
-<div class="panel panel-id">
+{# ------------------------------------------------------------- the deck
+   Two columns once there is something to read: the work on the left (the
+   phrase box and its results) and the student's standing record on the
+   right (their plan, their outstanding requirements). Before a search there
+   is no second thing to read, so the deck stays a single narrow column and
+   the search is the whole page. `is-split` is the only switch; the column
+   assignment lives in the stylesheet.
+
+   Source order is name -> search -> results -> plan -> requirements, which
+   is the order it should be read in with no stylesheet at all. #}
+<div class="deck{{ ' is-split' if phrase or req }}">
+
+{# The identity block is the page's title, not one of its panels. Boxed like
+   everything else it read as a fourth equal card; as a page head it sets the
+   subject of the page and lets the panels below it carry the work. #}
+<div class="page-head">
+{# The advisor's exit. It was the left half of the acting-as bar; with that
+   bar gone this page would otherwise have no way back to the advisee list
+   except the browser's own Back button. It sits above the student's name
+   because that is the relationship: this page is one row of that list. #}
+{% if viewer_role == 'advisor' %}
+<p class="page-back">
+  <a href="{{ url_for('advisor_view', advisor_id=advisor_id) }}">&larr; Advisees</a>
+</p>
+{% endif %}
 <h1>{{ student.name }}</h1>
 <p class="note">
   {{ student.classification }} &middot; advisor {{ student.advisor_name or '—' }}
@@ -130,6 +151,18 @@
   {% for message in depth_errors %}
   <div class="callout gap" role="alert">{{ message }}</div>
   {% endfor %}
+  {# The product said "depth study" five times on this page and defined it
+     nowhere. A freshman arriving with the field empty is being asked to
+     supply the one thing nothing explains -- and D-17 is precisely that
+     students cannot describe what fits, so leaving the term undefined asks
+     them to do the hard half unaided. It goes inside the toggle because that
+     is where someone who does not know what to type will open. #}
+  <p class="note dim">
+    The subject you want your upper-level courses to add up to, in your own
+    words &mdash; a few words, not a major. It is what your search is ranked
+    against, and you can change it whenever your thinking changes. Nothing is
+    decided by what you put here.
+  </p>
   <form method="post" class="depth-form"
         action="{{ url_for('depth_study_edit', student_id=student.student_id) }}">
     <input type="hidden" name="back" value="{{ request.full_path if request.query_string else request.path }}">
@@ -143,7 +176,9 @@
 </details>
 </div>
 
-<div class="panel">
+<div class="deck-main">
+
+<section class="panel panel-search">
 <h2>What are you interested in?</h2>
 
 {# 7. PhraseInput — UX-DR11. No autocomplete: D-17 says students cannot
@@ -160,18 +195,256 @@
   <input id="q" type="text" name="q" value="{{ phrase }}" autofocus autocomplete="off"
          placeholder="{{ phrase_placeholder }}">
   <button type="submit">Rank sections</button>
-  {# The label says "listed", not "without prerequisites", and it says so
-     deliberately. The screen is prose matching over Banner's sectionText and
-     the catalog blurb -- there is no prerequisite entity (rank.py) -- so it
-     finds 376 of 9,621 sections. A label promising prerequisite-free courses
-     would be making an assertion about the other 9,245 that nothing in this
-     database supports. #}
-  <label class="prereq-toggle">
-    <input type="checkbox" name="no_prereq" value="1" {{ 'checked' if no_prereq }}>
-    Hide courses with a <strong>listed</strong> prerequisite
-  </label>
 </form>
+</section>
+
+{% if req and not phrase %}
+{# The requirement link with no phrase behind it. Every course that closes
+   the requirement, in closure order, and the callout says so rather than
+   letting an unranked list look like a ranked one that did badly. #}
+<div class="callout gap">
+  Every course offered this term that closes <strong>{{ req.name }}</strong>.
+  Nothing here is ranked &mdash; type an interest above to order them by fit.
+  {% if viewer_role == 'advisor' %}
+  <a href="{{ url_for('advisor_student_view', advisor_id=advisor_id,
+                      student_id=student.student_id) }}">Show every requirement</a>
+  {%- else %}
+  <a href="{{ url_for('student_view', student_id=student.student_id) }}">Show every requirement</a>
+  {%- endif %}
 </div>
+{% elif req %}
+<div class="callout gap">
+  Only courses that close <strong>{{ req.name }}</strong>, ranked against
+  &ldquo;{{ phrase }}&rdquo;.
+  {% if viewer_role == 'advisor' %}
+  <a href="{{ url_for('advisor_student_view', advisor_id=advisor_id,
+                      student_id=student.student_id, q=phrase) }}">Show every result</a>
+  {%- else %}
+  <a href="{{ url_for('student_view', student_id=student.student_id,
+                      q=phrase) }}">Show every result</a>
+  {%- endif %}
+</div>
+{% endif %}
+
+{% if phrase or req %}
+{# The two displayed sets. `counts` is pre-cap throughout — it says how many
+   exist, not how many are shown — so every number below states which it is. #}
+{# The topic-undetermined rows are no longer listed on the page. They are
+   still excluded from this list rather than folded into it, because
+   counts.browse -- the pre-cap total the summary states -- measures the set
+   without them. #}
+{% set browse_rows = groups.requirement_only | rejectattr('flag', 'equalto', 'topic_uncertain') | list %}
+
+{# Everything in this panel is a statement about the phrase -- the headline
+   count, the two no-match callouts, the provenance line, the ranked list
+   itself. With no phrase there is nothing for any of them to be about: every
+   row scores zero relevance, so the ranked set is empty by construction, and
+   rendering the panel would print a headline count of nought over an empty
+   state. The browse list below is the whole of the answer in that case. #}
+{% if phrase %}
+<div class="panel panel-results">
+<h2>
+  {{ counts.relevant }} course{{ 's' if counts.relevant != 1 }} fit &ldquo;{{ phrase }}&rdquo;
+  {#- The cap used to be a dead end: "showing the top 40" with no pagination
+      and no link, so the remaining rows could not be reached from the page at
+      all. The count was honest about what existed and the page then offered
+      no way to see it. These two links keep every other search control
+      (q, req) exactly as it is and change only the cap. -#}
+  {%- if counts.relevant > groups.relevant|length %}
+  <span class="dim">&mdash; showing the top {{ groups.relevant|length }},
+    <a href="{{ url_with(show='all') }}">show all {{ counts.relevant }}</a></span>
+  {%- elif show_all and counts.relevant > display_limit %}
+  <span class="dim">&mdash; showing all {{ counts.relevant }},
+    <a href="{{ url_with(show=none) }}">show the top {{ display_limit }}</a></span>
+  {%- endif %}
+</h2>
+
+{% if not matched %}
+{# FR15 (D-17), strengthened by D-35: this fires when nothing clears
+   RELEVANCE_FLOOR, not when nothing scored above zero. It suggests no
+   replacement vocabulary — students report being unable to describe what fits.
+
+   `matched` is now measured on what the PHRASE found, before the screens run.
+   Measured after them, this callout fired whenever a filter emptied the set
+   and told the student their words had failed when they had not. #}
+<div class="callout gap">
+  Nothing offered this term fits &ldquo;{{ phrase }}&rdquo;. Nothing below is a match for it.
+</div>
+{% elif narrowed_to_none %}
+{# The phrase DID match; the requirement narrowing then removed everything it
+   found. Saying "nothing fits your phrase" here was simply false — one click
+   from a requirement link, the same phrase that had just returned 58 courses
+   reported 0 — and it pointed the student at rewording the one thing that
+   was working. #}
+<div class="callout gap">
+  Your phrase matches courses this term, but none of them close {{ req.name }}.
+  Nothing below is a match for &ldquo;{{ phrase }}&rdquo;.
+  <a href="{{ url_for('advisor_student_view', advisor_id=advisor_id, student_id=student.student_id, q=phrase)
+              if viewer_role == 'advisor'
+              else url_for('student_view', student_id=student.student_id, q=phrase) }}">Search
+    &ldquo;{{ phrase }}&rdquo; across every requirement</a>.
+</div>
+{% endif %}
+
+{% if req_unknown %}
+{# A ?req= code that names nothing this student still owes. The filter is
+   correctly ignored; ignoring it silently meant a bookmark saved against a
+   requirement since completed reopened looking like a working filter. #}
+<div class="callout gap">
+  The requirement in this link is not one you still have open, so every result
+  is shown instead of only the courses that close it.
+</div>
+{% endif %}
+
+{# 12. RankProvenance — UX-DR16. FR18: the discarded count is reported,
+   because a user who cannot see that validation ran has no reason to believe it
+   did. Rewritten for D-35 — the previous wording described a single blended
+   ordering, which the ranker stopped performing. #}
+<p class="provenance">
+  {%- if meta.ranker == 'llm' %}
+    Ranked on fit to your phrase by TF-IDF, then reordered by {{ meta.model }}.
+    {% if meta.dropped %}<span class="rejected">{{ meta.dropped }} invented CRN{{ 's' if meta.dropped > 1 }} rejected</span> &mdash; dropped before display.
+    {% else %}<span class="verified">0 invented CRNs</span> &mdash; every result validated against the offered set.{% endif %}
+  {%- else %}
+    Ranked on fit to your phrase by TF-IDF only.
+    {%- if meta.fallback_from %} <span class="rejected">Reranker unavailable ({{ meta.error }}); deterministic order served (FR21).</span>
+    {%- else %} No reranking credential configured.{% endif %}
+  {%- endif %}
+</p>
+
+{# The ranked list stays inside this panel. Loose on the backdrop it was the
+   one region still breaking the rule that nothing sits on the photograph
+   unboxed, and an unboxed ranked row beside a boxed browse row made one
+   course look like two different things. #}
+{# ---- Ranked: fit to the phrase. One list, dual fit badged in place. ---- #}
+{% if groups.relevant %}
+<ol class="results">
+  {% for r in groups.relevant %}{{ result_card(r) }}{% endfor %}
+</ol>
+{% else %}
+{# EmptyState variant — the FR15 case. Distinct from "no results at all":
+   sections exist, none of them fits the phrase. #}
+<div class="empty">
+  <b>No course fits that phrase</b>
+</div>
+{% endif %}
+
+{% if counts.weak_no_closure %}
+<p class="note dim">
+  {{ counts.weak_no_closure }} further course{{ 's' if counts.weak_no_closure != 1 }} had a
+  faint resemblance to your phrase and would close nothing for you. Not listed.
+</p>
+{% endif %}
+</div>{# /panel-results #}
+{% endif %}{# /phrase -- the ranked panel #}
+
+{# ---- Browse list: everything that closes a requirement. ----
+   Not results, when there is a phrase. Measured near phrase-invariant — 478 to
+   488 rows of a possible 488 for student 2 whatever is typed, and all 488 on a
+   phrase that matched nothing — so presenting it as an answer to the phrase
+   would be a lie about what it is. Collapsed in that case because it is long,
+   labelled because it is not a search result, and its summary states shown
+   against true (pre-cap) total.
+
+   With a requirement and NO phrase it is a different thing: it is the whole
+   answer to what was asked, so it is a plain panel with a heading rather than
+   a disclosure. That is also the only way both rules hold at once -- no page
+   arrives with something already expanded, and no page arrives with its only
+   content folded away behind a summary. The heading, the note and the list
+   below are shared; only the wrapper and the label differ. #}
+{% if browse_rows %}
+{% set as_answer = req and not phrase %}
+{# The count, written once: the summary and the heading both state shown
+   against the true pre-cap total, and they must not drift apart. #}
+{%- set browse_count %}
+    <span class="dim">&mdash;
+      {%- if counts.browse > browse_rows|length %}
+      showing {{ browse_rows|length }} of {{ counts.browse }}
+      {%- else %}
+      all {{ browse_rows|length }}
+      {%- endif %}
+      {%- if phrase %}, not already listed above{% endif %}
+    </span>
+    {#- This list has its own cap, and it was the sharper half of the dead
+        end: a student whose one open requirement had 65 courses could reach
+        40 of them, the list stopping mid-alphabet at IBA 455 with no link.
+        Outside the dim span so it is not read as part of the count. -#}
+    {%- if counts.browse > browse_rows|length %}
+    <a class="show-all" href="{{ url_with(show='all') }}">show all {{ counts.browse }}</a>
+    {%- elif show_all and counts.browse > display_limit %}
+    <a class="show-all" href="{{ url_with(show=none) }}">show the top {{ display_limit }}</a>
+    {%- endif %}
+{%- endset %}
+{% if as_answer %}
+<section class="panel panel-results browse">
+  <h2>Courses that close {{ req.name }} {{ browse_count }}</h2>
+{% else %}
+<details class="browse panel">
+  {# "not already listed above" is not padding. This set is everything that
+     closes something MINUS everything that cleared the match floor, so it
+     shrinks as the phrase matches more: the same requirement was reported as
+     65, 64, 62 and 58 courses under four different phrases, which reads as the
+     catalogue changing when it is the ranked list growing. Saying what the
+     number excludes makes a moving number correct instead of alarming. #}
+  <summary>
+    {% if req %}More courses that close {{ req.name }}
+    {%- else %}More courses that close your outstanding requirements{% endif %}
+    {{ browse_count }}
+  </summary>
+{% endif %}
+  {# These two describe two genuinely different orderings — group_results()
+     drops the closure key when the set has been narrowed to one requirement
+     (order_by_relevance) — and the page has to say which one it did. The
+     wording used to be read as a contradiction because both sentences could
+     appear over an identically-ordered list; naming the condition in each
+     makes the difference legible instead of leaving the reader to decide
+     which of the two claims to believe. #}
+  <p class="note">
+    {%- if as_answer %}
+    <strong>Not ranked.</strong> Every course here closes {{ req.name }}, and with
+    no interest phrase there is nothing to order them by, so they are listed
+    by subject and number.
+    {%- elif req %}
+    <strong>Ordered by relevance to &ldquo;{{ phrase }}&rdquo;.</strong> Every course here
+    closes {{ req.name }}, so closure cannot separate them and relevance is the
+    only ordering left.
+    {%- else %}
+    <strong>Not ranked against &ldquo;{{ phrase }}&rdquo;.</strong> What counts toward
+    something you still owe, ordered by how much it closes &mdash; these rows
+    were below the match floor, so their order says nothing about your phrase.
+    {%- endif %}
+  </p>
+  <ol class="results unranked">
+    {% for r in browse_rows %}{{ result_card(r, relevance_shown=False) }}{% endfor %}
+  </ol>
+{% if as_answer %}</section>{% else %}</details>{% endif %}
+{% else %}
+{# EmptyState variant — nothing offered closes anything outstanding. For a
+   student with requirements left, this is the FR32 gap case and worth stating.
+   Narrowed to one requirement it is a narrower claim and has to be said as
+   one: the term may well be full of courses closing the other four. #}
+<div class="empty">
+  {% if req %}
+  <b>Nothing offered this term closes {{ req.name }}</b>
+  No section in the {{ term_label }} catalogue counts toward it.
+  {% elif outstanding %}
+  <b>Nothing offered closes an outstanding requirement</b>
+  No section this term counts toward anything you still owe.
+  {% else %}
+  <b>Nothing offered closes an outstanding requirement</b>
+  You have no outstanding requirements for anything to close.
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+</div>{# /deck-main #}
+
+{# The record column: what the student already has standing against them.
+   Reference, not action -- it sits beside the search rather than above the
+   results, and both boxes open on arrival because a shut box in a reference
+   column shows nothing at all. #}
+<aside class="deck-side">
 
 {# ------------------------------------------------- Depth-study plan
    The student's own worksheet: what they intend to count, against the two
@@ -188,12 +461,38 @@
    requirement closure, and the wording below says "plan" throughout so it
    cannot be mistaken for what DegreeWorks has actually credited. #}
 {% set plan_errors = get_flashed_messages(category_filter=['plan']) %}
-<details class="plan panel"{% if planned or plan_errors %} open{% endif %}>
+{# The per-box channels have to be read HERE, before the panel decides whether
+   to open, even though they are rendered further down inside their own box.
+   get_flashed_messages() pops the whole queue into the request context on its
+   first call and filters from there, so reading a category early does not
+   consume it for the later read.
+
+   Without this the first mistake a student made was invisible. An add
+   rejection flashes to plan:upper or plan:lower, which correctly reopens the
+   inner <details class="plan-edit"> -- and with an empty plan the panel
+   wrapping it was still shut, so the message rendered inside two closed
+   disclosures. The page reloaded, the panel closed, the summary still read
+   0/15, the typed values were gone, and the Add button simply appeared not to
+   work. It was visible only once the student already had a course planned,
+   which is exactly the point at which they no longer need it. #}
+{% set box_error_channels = get_flashed_messages(category_filter=['plan:upper'])
+                          + get_flashed_messages(category_filter=['plan:lower']) %}
+{# Shut on arrival, like every other disclosure on this page, and opened only
+   by an error it is carrying: a rejected add flashes into a box inside this
+   panel, and a message rendered inside a closed disclosure is a message
+   nobody reads (see the note above). Having a plan is no longer a reason to
+   open -- the summary states both totals, so the numbers are legible with
+   the panel shut and the rows behind it are reference. #}
+<details class="plan panel"{% if plan_errors or box_error_channels %} open{% endif %}>
   <summary>Depth-study plan
+    {# "planned" is doing real work here: it is PLANNED hours against the
+       target, not hours earned, and the word is the only thing on the line
+       saying which of the two this is. #}
     <span class="dim">&mdash;
       {{ plan.upper.done|hours }}/{{ plan.upper.range_label }} upper
       &middot;
       {{ plan.lower.done|hours }}/{{ plan.lower.range_label }} lower
+      planned
     </span>
   </summary>
 
@@ -233,7 +532,21 @@
         {% for c in half.rows %}
         <li>
           <span class="r-code">{{ c.subject }} {{ c.course_number }}</span>
-          <span class="plan-title">{{ c.title or 'title not recorded' }}</span>
+          {# UX-DR27: a word, not just a mark. The plan accepts codes that are
+             not in the catalogue on purpose, so this states the fact and
+             refuses nothing.
+
+             Inside the title span, not beside it: as a sibling flex item it
+             landed at the end of the title's FIRST line, so a title that
+             wrapped read "Pronunciation [not in the catalogue] & Phonetics".
+             Inline after the text it always follows the whole title, which is
+             also the only placement that cannot be mistaken for part of the
+             course name (UX-DR25). #}
+          <span class="plan-title">{{ c.title or 'title not recorded' }}
+            {%- if not c.in_catalog %}
+            <span class="plan-uncatalogued" title="No course with this subject and number is in the {{ term_label }} catalogue. It is kept in your plan as typed.">not in the catalogue</span>
+            {%- endif %}
+          </span>
           <span class="plan-credits">{{ c.credits|hours }} hr{% if c.hours_source == 'catalog' %}<abbr title="Hours from the {{ term_label }} catalogue">*</abbr>{% endif %}</span>
           {# A POST, for the same reason sign-out is one. #}
           <form method="post" class="plan-remove"
@@ -279,10 +592,18 @@
                    title="Three digits, {{ hint }}">
           </label>
 
+          {# `inputmode` is a keyboard hint and validates nothing, so this was
+             the one field of the three that let a typo reach the server --
+             which is how "Got "three"." ended up flashed into a panel the
+             reader could not see. The pattern catches it in the browser the
+             way the other two fields already were; the server still rejects
+             it as well, since the pattern is a convenience and not the check.
+             Optional, so the pattern has to admit the empty string. #}
           <label for="plan-hours-{{ key }}" class="f-hours">Hours <span class="dim">opt.</span>
             <input id="plan-hours-{{ key }}" name="hours" type="text"
+                   pattern="([0-9]{1,2}([.][0-9])?)?"
                    inputmode="decimal" autocomplete="off" placeholder="3"
-                   title="Leave blank to use the catalogue">
+                   title="A number of hours, for example 3 or 1.5. Leave blank to use the catalogue.">
           </label>
 
           <label for="plan-title-{{ key }}" class="f-title">Title <span class="dim">optional</span>
@@ -301,7 +622,11 @@
 
 {# Requirements live below the search and closed by default: the phrase box is
    what the student came for, and this is the reference material they open
-   when a result raises a question. #}
+   when a result raises a question. The `open` this used to carry was the last
+   thing on the page expanding itself before being asked -- and it expanded the
+   longest region of all, nine cards deep for a freshman, so the record column
+   arrived as a wall. The count in the summary is what the reader needs at a
+   glance; the cards are what they open for. #}
 {% set n_open = outstanding|rejectattr('satisfied')|list|length %}
 <details class="reqs panel">
   <summary>Outstanding requirements
@@ -348,146 +673,16 @@
 </div>
 {% endif %}
 
-<details>
-  <summary>Hours totals</summary>
-  <table class="grid">
-    {% for n in numeric %}
-    <tr>
-      <td>{{ n.name }}{% if n.approximate %} <span class="dim">(approximate)</span>{% endif %}</td>
-      <td class="num">{{ n.hours_done|int }}/{{ n.hours_needed }}</td>
-    </tr>
-    {% endfor %}
-  </table>
+{# The "Hours completed" disclosure that used to close this panel is gone. It
+   was nested inside this <details>, which is why it never opened reliably --
+   a disclosure inside a disclosure, both of them styled as panel summaries,
+   so the inner one read as a control of the outer. The earned-hours figures
+   it held are still computed (db.numeric_progress) and still the thing to
+   bring back if the page wants them, but they need a region of their own
+   rather than a second toggle inside this one. #}
 </details>
 
-</details>
+</aside>
+</div>{# /deck #}
 
-{% if req and phrase %}
-<div class="callout gap">
-  Only courses that close <strong>{{ req.name }}</strong>, ranked against
-  &ldquo;{{ phrase }}&rdquo;.
-  {% if viewer_role == 'advisor' %}
-  <a href="{{ url_for('advisor_student_view', advisor_id=advisor_id,
-                      student_id=student.student_id, q=phrase) }}">Show every result</a>
-  {%- else %}
-  <a href="{{ url_for('student_view', student_id=student.student_id,
-                      q=phrase) }}">Show every result</a>
-  {%- endif %}
-</div>
-{% endif %}
-
-{% if phrase %}
-{# The two displayed sets. `counts` is pre-cap throughout — it says how many
-   exist, not how many are shown — so every number below states which it is. #}
-{# The topic-undetermined rows are no longer listed on the page. They are
-   still excluded from this list rather than folded into it, because
-   counts.browse -- the pre-cap total the summary states -- measures the set
-   without them. #}
-{% set browse_rows = groups.requirement_only | rejectattr('flag', 'equalto', 'topic_uncertain') | list %}
-
-<div class="panel panel-results">
-<h2>
-  {{ counts.relevant }} course{{ 's' if counts.relevant != 1 }} fit &ldquo;{{ phrase }}&rdquo;
-  {%- if counts.relevant > groups.relevant|length %}
-  <span class="dim">&mdash; showing the top {{ groups.relevant|length }}</span>
-  {%- endif %}
-</h2>
-
-{% if no_prereq %}
-<div class="callout gap">
-  Screening out courses with a listed prerequisite
-  {%- if n_prereq_hidden %} &mdash; {{ n_prereq_hidden }} course{{ 's' if n_prereq_hidden != 1 }} removed from the counts below{% endif %}.
-  <strong>This is a text search, not a prerequisite check.</strong> A course shown here
-  may still have one. Confirm in Banner before you register.
-</div>
-{% endif %}
-
-{% if not matched %}
-{# FR15 (D-17), strengthened by D-35: this fires when nothing clears
-   RELEVANCE_FLOOR, not when nothing scored above zero. It suggests no
-   replacement vocabulary — students report being unable to describe what fits. #}
-<div class="callout gap">
-  Nothing offered this term fits &ldquo;{{ phrase }}&rdquo;. Nothing below is a match for it.
-</div>
-{% endif %}
-
-{# 12. RankProvenance — UX-DR16. FR18: the discarded count is reported,
-   because a user who cannot see that validation ran has no reason to believe it
-   did. Rewritten for D-35 — the previous wording described a single blended
-   ordering, which the ranker stopped performing. #}
-<p class="provenance">
-  {%- if meta.ranker == 'llm' %}
-    Ranked on fit to your phrase by TF-IDF, then reordered by {{ meta.model }}.
-    {% if meta.dropped %}<span class="rejected">{{ meta.dropped }} invented CRN{{ 's' if meta.dropped > 1 }} rejected</span> &mdash; dropped before display.
-    {% else %}<span class="verified">0 invented CRNs</span> &mdash; every result validated against the offered set.{% endif %}
-  {%- else %}
-    Ranked on fit to your phrase by TF-IDF only.
-    {%- if meta.fallback_from %} <span class="rejected">Reranker unavailable ({{ meta.error }}); deterministic order served (FR21).</span>
-    {%- else %} No reranking credential configured.{% endif %}
-  {%- endif %}
-</p>
-</div>
-
-{# ---- Ranked: fit to the phrase. One list, dual fit badged in place. ---- #}
-{% if groups.relevant %}
-<ol class="results">
-  {% for r in groups.relevant %}{{ result_card(r) }}{% endfor %}
-</ol>
-{% else %}
-{# EmptyState variant — the FR15 case. Distinct from "no results at all":
-   sections exist, none of them fits the phrase. #}
-<div class="empty">
-  <b>No course fits that phrase</b>
-</div>
-{% endif %}
-
-{% if counts.weak_no_closure %}
-<p class="note dim">
-  {{ counts.weak_no_closure }} further course{{ 's' if counts.weak_no_closure != 1 }} had a
-  faint resemblance to your phrase and would close nothing for you. Not listed.
-</p>
-{% endif %}
-
-{# ---- Browse list: everything that closes a requirement. ----
-   Not results. Measured near phrase-invariant — 478 to 488 rows of a possible
-   488 for student 2 whatever is typed, and all 488 on a phrase that matched
-   nothing — so presenting it as an answer to the phrase would be a lie about
-   what it is. Collapsed because it is long, labelled because it is not a search
-   result, and its summary states shown against true (pre-cap) total. #}
-{% if browse_rows %}
-<details class="browse panel"{% if req %} open{% endif %}>
-  <summary>
-    {% if req %}Courses that close {{ req.name }}
-    {%- else %}Courses that close your outstanding requirements{% endif %}
-    <span class="dim">&mdash;
-      {%- if counts.browse > browse_rows|length %}
-      showing {{ browse_rows|length }} of {{ counts.browse }}
-      {%- else %}
-      all {{ browse_rows|length }}
-      {%- endif %}
-    </span>
-  </summary>
-  <p class="note">
-    {%- if req %}
-    <strong>Ordered by relevance to &ldquo;{{ phrase }}&rdquo;.</strong> Every course here
-    closes {{ req.name }}, so the order is relevance and nothing else.
-    {%- else %}
-    <strong>Not ranked against &ldquo;{{ phrase }}&rdquo;.</strong> What counts toward
-    something you still owe, in order of how much it closes.
-    {%- endif %}
-  </p>
-  <ol class="results unranked">
-    {% for r in browse_rows %}{{ result_card(r, relevance_shown=False) }}{% endfor %}
-  </ol>
-</details>
-{% else %}
-{# EmptyState variant — nothing offered closes anything outstanding. For a
-   student with requirements left, this is the FR32 gap case and worth stating. #}
-<div class="empty">
-  <b>Nothing offered closes an outstanding requirement</b>
-  {% if outstanding %}No section this term counts toward anything you still owe.
-  {% else %}You have no outstanding requirements for anything to close.{% endif %}
-</div>
-{% endif %}
-{% endif %}
 {% endblock %}

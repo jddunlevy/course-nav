@@ -159,8 +159,30 @@ def numeric_progress(conn, student_id):
     return out
 
 
+# The undergraduate range, and the sole reason this module knows about course
+# numbers at all. It mirrors plan.division_of(): lower is 100-299, upper is
+# 300-499, and anything outside that pair is not a course this product can
+# recommend. Keeping the bound here rather than in rank.py means the number
+# never enters the index, so every count the page states is already a count of
+# plannable courses -- a filter applied later would have had to be explained in
+# the totals.
+#
+# Without it the ranker recommended what the plan form then refused: 3,302 of
+# the 9,621 sections offered in 202710 are numbered 500 and above, and for a
+# sophomore searching "climate policy" the first, fifth and sixth results were
+# PSC 664, CJ 686 and BEF 639 -- graduate courses whose add is rejected with
+# "outside that range". The 7 sections numbered below 100 are excluded by the
+# same rule and for the same reason.
+UNDERGRADUATE_MIN = 100
+UNDERGRADUATE_MAX = 499
+
+
 def offerings_for_term(conn, term):
-    """Every offered section with its text and its allowlisted buckets."""
+    """Every offered undergraduate section with its text and its buckets.
+
+    Sections outside UNDERGRADUATE_MIN..MAX are not returned at all -- see the
+    note on those constants.
+    """
     rows = conn.execute("""
         SELECT o.offering_id, o.crn, o.term, o.section, o.credits, o.days,
                o.begin_time, o.end_time, o.schedule_type, o.instructors,
@@ -171,7 +193,8 @@ def offerings_for_term(conn, term):
         FROM course_offering o
         JOIN course c ON c.course_id = o.course_id
         WHERE o.term = ?
-    """, (term,)).fetchall()
+          AND CAST(c.course_number AS INTEGER) BETWEEN ? AND ?
+    """, (term, UNDERGRADUATE_MIN, UNDERGRADUATE_MAX)).fetchall()
 
     buckets = {}
     for r in conn.execute("""
@@ -322,11 +345,25 @@ def catalog_course(conn, subject, course_number):
 
 
 def planned_courses(conn, student_id):
-    """The student's plan, oldest first -- the order they built it in."""
+    """The student's plan, oldest first -- the order they built it in.
+
+    Each row carries `in_catalog`: whether a course with that subject and
+    number exists in the loaded catalogue at all. The plan deliberately
+    ACCEPTS codes that do not (D-22, and a student planning against a
+    different catalog year has to be able to overrule the one term this
+    database holds), so this is a note and never a rejection -- but without
+    it a typo was indistinguishable from a real course: `PS 101` for `PY 101`
+    was filed in silence, shown as "title not recorded", and its hours counted
+    toward the division total like any other row.
+    """
     return conn.execute("""
-        SELECT * FROM planned_course
-         WHERE student_id = ?
-         ORDER BY plan_id
+        SELECT p.*,
+               EXISTS (SELECT 1 FROM course c
+                        WHERE c.subject = p.subject
+                          AND c.course_number = p.course_number) AS in_catalog
+          FROM planned_course p
+         WHERE p.student_id = ?
+         ORDER BY p.plan_id
     """, (student_id,)).fetchall()
 
 

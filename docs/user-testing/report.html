@@ -1,0 +1,932 @@
+<title>Course Navigator User Testing</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Course Navigator - user testing report.
+ * Palette, type and widths are the product's own: UA Minerva as implemented in
+ * static/style.css. Severity colour reuses the app's four semantic ramps, so a
+ * blocker is the same crimson the app uses for "requirement still open".
+ */
+:root {
+  color-scheme: light;
+
+  --crimson:      #9E1B32;
+  --crimson-deep: #70202C;
+  --ink:          #212124;
+  --ink-dim:      #5F646D;
+  --surface:      #FFFFFF;
+  --surface-sunk: #F2F3F4;
+  --page:         #F7F7F8;
+  --rule:         #DFE2E5;
+  --rule-strong:  #ACB2BA;
+  --monogram-bg:  #70202C;
+  --monogram-fg:  #FFFFFF;
+
+  --ok:          #23672B;
+  --progress:    #0058AC;
+  --open:        #821E2E;
+  --unknown:     #9C5506;
+  --ok-bg:       #F0F5EF;
+  --progress-bg: #E8F2FC;
+  --open-bg:     #FCE4E9;
+  --unknown-bg:  #FAF4E6;
+
+  --lift-1: 0 1px 2px rgba(0,0,0,.10);
+
+  --serif: "Spectral", "Iowan Old Style", Palatino, Georgia, serif;
+  --sans:  "Figtree", "Segoe UI", system-ui, sans-serif;
+  --mono:  "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  --w-content: 58rem;
+  --w-wide:    77rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --crimson:      #E87C90;
+    --crimson-deep: #58232A;
+    --ink:          #DFE2E5;
+    --ink-dim:      #ACB2BA;
+    --surface:      #2A2B30;
+    --surface-sunk: #35363B;
+    --page:         #1C1C1F;
+    --rule:         #35363B;
+    --rule-strong:  #4A4C54;
+    --monogram-bg:  #58232A;
+    --monogram-fg:  #F8C2CD;
+    --ok:          #87D09C;
+    --progress:    #60AAF2;
+    --open:        #E87C90;
+    --unknown:     #F4B959;
+    --ok-bg:       #194B1F;
+    --progress-bg: #012A4C;
+    --open-bg:     #58232A;
+    --unknown-bg:  #452000;
+    --lift-1: 0 1px 2px rgba(0,0,0,.40);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --crimson:      #E87C90;
+  --crimson-deep: #58232A;
+  --ink:          #DFE2E5;
+  --ink-dim:      #ACB2BA;
+  --surface:      #2A2B30;
+  --surface-sunk: #35363B;
+  --page:         #1C1C1F;
+  --rule:         #35363B;
+  --rule-strong:  #4A4C54;
+  --monogram-bg:  #58232A;
+  --monogram-fg:  #F8C2CD;
+  --ok:          #87D09C;
+  --progress:    #60AAF2;
+  --open:        #E87C90;
+  --unknown:     #F4B959;
+  --ok-bg:       #194B1F;
+  --progress-bg: #012A4C;
+  --open-bg:     #58232A;
+  --unknown-bg:  #452000;
+  --lift-1: 0 1px 2px rgba(0,0,0,.40);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.brandstrip {
+  background: var(--crimson-deep);
+  color: #FFFFFF;
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.brandstrip .in {
+  max-width: var(--w-wide);
+  margin: 0 auto;
+  padding: .5rem 1.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+.brandstrip span:last-child { font-weight: 500; letter-spacing: .08em; opacity: .85; }
+
+.wrap { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem; }
+
+/* ------------------------------------------------------------- page head */
+
+.masthead {
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  padding: 3rem 0 2.25rem;
+}
+h1 {
+  font: 600 2.75rem/1.1 var(--serif);
+  margin: 0 0 .75rem;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+h1 .sub {
+  display: block;
+  font: 600 1.125rem/1.2 var(--sans);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--crimson);
+  margin-bottom: .75rem;
+}
+.deck { font: 400 1.25rem/1.55 var(--serif); color: var(--ink); max-width: 46rem; margin: 0 0 1.5rem; }
+.metaline {
+  display: flex; flex-wrap: wrap; gap: .4rem 1.1rem;
+  font-size: .8125rem; color: var(--ink-dim);
+  padding-top: 1.25rem; border-top: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.metaline b { font-weight: 600; color: var(--ink); }
+
+/* ------------------------------------------------------------- resolution */
+
+.resolution {
+  margin: 2rem 0 0;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok);
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 1.1rem 1.25rem;
+}
+.resolution h2 { font: 600 1rem/1.3 var(--sans); margin: 0 0 .4rem; color: var(--ok); }
+.resolution p { margin: 0 0 .5rem; font-size: .9375rem; }
+.resolution p:last-child { margin-bottom: 0; }
+
+/* ------------------------------------------------------------- stat tiles */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 2.5rem 0 0;
+}
+.tile { background: var(--surface); padding: 1.1rem 1.25rem; }
+.tile .n { font: 600 1.875rem/1 var(--serif); font-variant-numeric: tabular-nums; display: block; }
+.tile .l { display: block; font-size: .75rem; color: var(--ink-dim); margin-top: .45rem; line-height: 1.35; }
+.tile.flag .n { color: var(--open); }
+.tile.good .n { color: var(--ok); }
+
+/* ------------------------------------------------------------- sections */
+
+section { padding: 3rem 0 0; }
+h2.sec { font: 600 1.75rem/1.2 var(--serif); margin: 0 0 .5rem; letter-spacing: -.01em; }
+.eyebrow {
+  font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--crimson); font-weight: 600; margin: 0 0 .6rem;
+}
+.lede { color: var(--ink-dim); margin: 0 0 1.75rem; max-width: 42rem; }
+p { margin: 0 0 1rem; }
+code { font-family: var(--mono); font-size: .875em; background: var(--surface-sunk); padding: .1em .35em; border-radius: 4px; }
+.mono { font-family: var(--mono); }
+
+/* ------------------------------------------------------------- method */
+
+.method { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.method > div {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+  padding: 1.1rem 1.25rem; box-shadow: var(--lift-1);
+}
+.method h3 { font: 600 .9375rem/1.3 var(--sans); margin: 0 0 .4rem; }
+.method p { font-size: .875rem; color: var(--ink-dim); margin: 0; }
+
+/* ------------------------------------------------------------- participants */
+
+.people { display: grid; gap: 1rem; }
+.person {
+  display: grid; grid-template-columns: 4.5rem 1fr; gap: 1.25rem;
+  background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 1.25rem; box-shadow: var(--lift-1);
+}
+.monogram {
+  font: 600 1.375rem/1.15 var(--serif);
+  letter-spacing: .02em;
+  color: var(--monogram-fg); background: var(--monogram-bg);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center;
+  aspect-ratio: 1; width: 4.5rem;
+}
+.person h3 { font: 600 1.0625rem/1.3 var(--sans); margin: 0 0 .15rem; }
+.person .role { font-size: .8125rem; color: var(--ink-dim); margin: 0 0 .6rem; }
+.person .goal { font-size: .9375rem; margin: 0 0 .75rem; }
+.person dl { display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin: 0; font-size: .75rem; align-items: baseline; }
+.person dt { color: var(--ink-dim); letter-spacing: .06em; text-transform: uppercase; font-size: .6875rem; }
+.person dd { margin: 0 1rem 0 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.refs { font-family: var(--mono); font-weight: 500; }
+
+/* ------------------------------------------------------------- findings */
+
+.group { margin-bottom: 2.5rem; }
+.group > h3 {
+  font: 600 .8125rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink-dim); margin: 0 0 1rem; padding-bottom: .5rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.finding {
+  display: grid; grid-template-columns: 2.5rem 1fr; gap: 1.25rem;
+  background: var(--surface); border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule-strong);
+  border-radius: 6px; padding: 1.1rem 1.25rem; margin-bottom: .75rem;
+  box-shadow: var(--lift-1);
+}
+.finding.is-blocker { border-left-color: var(--open); }
+.finding.is-major   { border-left-color: var(--unknown); }
+.finding.is-minor   { border-left-color: var(--progress); }
+.finding .num {
+  font: 600 1.5rem/1 var(--serif); color: var(--rule-strong);
+  font-variant-numeric: tabular-nums; padding-top: .15rem;
+}
+.finding h4 { font: 600 1.0625rem/1.35 var(--sans); margin: 0 0 .5rem; text-wrap: balance; }
+.finding p { font-size: .9375rem; margin: 0 0 .65rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.chip {
+  font-size: .6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  padding: .2rem .5rem; border-radius: 999px; border: 1px solid;
+}
+.chip.blocker { color: var(--open);     background: var(--open-bg);     border-color: var(--open); }
+.chip.major   { color: var(--unknown);  background: var(--unknown-bg);  border-color: var(--unknown); }
+.chip.minor   { color: var(--progress); background: var(--progress-bg); border-color: var(--progress); }
+.chip.fixed   { color: var(--ok);       background: var(--ok-bg);       border-color: var(--ok); }
+.chip.who {
+  color: var(--ink-dim); background: transparent; border-color: var(--rule-strong);
+  font-family: var(--mono); letter-spacing: .04em;
+}
+.where { font-family: var(--mono); font-size: .75rem; color: var(--ink-dim); display: block; margin-bottom: .6rem; }
+
+/* ------------------------------------------------------------- tables */
+
+.scroll { overflow-x: auto; margin: 0 0 1.5rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+th, td { text-align: left; padding: .6rem .9rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: .6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-dim); font-weight: 600; background: var(--surface-sunk); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td b { font-weight: 600; }
+
+/* ------------------------------------------------------------- held / notes */
+
+.held { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.held > div {
+  border: 1px solid var(--rule); border-left: 4px solid var(--ok);
+  border-radius: 6px; background: var(--surface); padding: .9rem 1.1rem;
+}
+.held h4 { font: 600 .9375rem/1.3 var(--sans); margin: 0 0 .3rem; }
+.held p { font-size: .8125rem; color: var(--ink-dim); margin: 0; }
+
+.note {
+  border: 1px solid var(--rule); border-left: 4px solid var(--unknown);
+  background: var(--unknown-bg); border-radius: 6px; padding: 1rem 1.15rem; margin: 0 0 1rem;
+}
+.note h4 { font: 600 .9375rem/1.3 var(--sans); margin: 0 0 .35rem; }
+.note p { font-size: .875rem; margin: 0; }
+
+footer {
+  margin-top: 4rem; border-top: 1px solid var(--rule);
+  background: var(--surface); padding: 2rem 0 2.5rem;
+  font-size: .8125rem; color: var(--ink-dim);
+}
+footer p { margin: 0 0 .5rem; }
+
+a { color: var(--crimson); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+
+@media (max-width: 34rem) {
+  h1 { font-size: 2.125rem; }
+  .person { grid-template-columns: 1fr; }
+  .monogram { width: 3.25rem; font-size: 1.125rem; }
+  .finding { grid-template-columns: 1fr; gap: .35rem; }
+  .finding .num { font-size: 1.125rem; }
+}
+</style>
+
+<div class="brandstrip"><div class="in"><span>Course Navigator</span><span>Sprint 2 &middot; internal report</span></div></div>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1><span class="sub">User testing</span>Five users, one app, 889 requests</h1>
+    <p class="deck">Five participants each arrived with one real goal and drove the running
+      application until they met it or gave up. The automated suite was green the whole time.
+      They found fourteen defects anyway &mdash; one of them a security hole &mdash; because the
+      failure they were hunting is <em>a page that states a number the thing beside it
+      contradicts</em>, and no unit test can see that.</p>
+    <div class="metaline">
+      <span><b>1 December 2026</b></span>
+      <span>Build <b class="mono">47e9b0c</b> plus uncommitted UI work</span>
+      <span>Term <b>Spring 2027</b></span>
+      <span><b>5</b> participants</span>
+      <span><b>889</b> logged requests</span>
+      <span>Plus a browser pass</span>
+    </div>
+
+    <div class="resolution">
+      <h2>Status: all fourteen findings fixed</h2>
+      <p>Fixed the same day, verified by the suite &mdash; now 13 files including a new
+        <code>test_redirect_guard.py</code>, all green &mdash; and re-checked in Chrome. What each
+        fix changed is recorded in a comment at the point of change.</p>
+      <p>Two things are deliberately left alone: the 177 junk search rows this testing created
+        (demo data, the repo owner's call), and the coverage gaps named at the end.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="tiles">
+    <div class="tile flag"><span class="n">14</span><span class="l">Defects filed, reconciled and fixed</span></div>
+    <div class="tile flag"><span class="n">1</span><span class="l">Security defect, an open redirect</span></div>
+    <div class="tile good"><span class="n">0</span><span class="l">Authorisation failures in ~40 out-of-lane attempts</span></div>
+    <div class="tile good"><span class="n">207</span><span class="l">Bytes in every refusal, identical whether or not the record exists</span></div>
+    <div class="tile good"><span class="n">0</span><span class="l">Contrast failures across 140 measured elements, both themes</span></div>
+    <div class="tile"><span class="n">3</span><span class="l">Participant conclusions corrected on review</span></div>
+  </div>
+
+  <section>
+    <p class="eyebrow">Method</p>
+    <h2 class="sec">How the sessions ran</h2>
+    <p class="lede">Participants are identified by initials only. Each was given one persona, one
+      goal and no script beyond the goal, and drove the live application over HTTP while writing
+      every request, flash message, check and conclusion to a timestamped log.</p>
+    <div class="method">
+      <div>
+        <h3>Agent-driven, not human-subject</h3>
+        <p>Each participant was an autonomous agent session playing the persona described below.
+          No human subjects were involved. The behaviour under test is the application's, and it
+          is real.</p>
+      </div>
+      <div>
+        <h3>The log is the evidence</h3>
+        <p>A finding without a logged request or a quoted page string behind it does not count.
+          Every claim here cites a timestamp in one of five session logs or in the server's own
+          access and traceback log.</p>
+      </div>
+      <div>
+        <h3>One student record each</h3>
+        <p>The five ran concurrently against one database file. Separate records mean no
+          participant's writes can be mistaken for another's. Each restored its own record, and the
+          restoration is checkable against a pre-test snapshot.</p>
+      </div>
+      <div>
+        <h3>A second server instance</h3>
+        <p>Port 5001, so the owner's own server stayed up and unrestarted, with the access log and
+          the exception logger routed somewhere a tester could read them.</p>
+      </div>
+      <div>
+        <h3>Severity reconciled across participants</h3>
+        <p>Where two filed the same defect at different levels, the higher is kept. Where a
+          participant's reasoning did not survive checking, it was moved down and the reason
+          recorded &mdash; see <em>Corrections</em>.</p>
+      </div>
+      <div>
+        <h3>Then a browser pass</h3>
+        <p>HTTP testing reads markup, not pixels. A sixth pass drove the same app in Chrome in both
+          themes, measuring from the live DOM rather than eyeballing screenshots. It changed two
+          findings.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Participants</p>
+    <h2 class="sec">Who tested, and what they came to do</h2>
+    <p class="lede">Three students at different points in a degree, one advisor under time
+      pressure, and one pair deliberately wandering out of their own lane. The register numbers in
+      each card point to the findings that participant filed.</p>
+
+    <div class="people">
+      <div class="person">
+        <div class="monogram">JR</div>
+        <div>
+          <h3>JR &mdash; senior, last semester</h3>
+          <p class="role">Catalog year 2024&ndash;25 &middot; working depth study &ldquo;Cognitive Science&rdquo; &middot; 13 courses already in the plan worksheet &middot; advised by DW</p>
+          <p class="goal"><b>Goal.</b> It is my last semester. Find Spring 2027 courses that close
+            the requirements I still have open <em>and</em> fit my cognitive-science interest, and
+            leave with a worksheet I would be happy to show my advisor.</p>
+          <p class="goal">Got there, but not the way the product intends. Exactly one requirement
+            was open, and the search could not connect it to the phrase the whole screen is built
+            around. Found the course by guessing adjacent vocabulary until something surfaced.</p>
+          <dl>
+            <dt>Requests</dt><dd>139</dd>
+            <dt>Filed</dt><dd class="refs">2 &middot; 3 &middot; 6 &middot; 7 &middot; 8 &middot; 9</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="person">
+        <div class="monogram">NH</div>
+        <div>
+          <h3>NH &mdash; freshman, first time signing in</h3>
+          <p class="role">Catalog year 2026&ndash;27 &middot; no depth study recorded &middot; empty plan worksheet &middot; has never used the tool and does not know what a &ldquo;depth study&rdquo; is</p>
+          <p class="goal"><b>Goal.</b> Work out what the tool wants, cold. Decide and record a
+            working depth study, get a few courses into the worksheet, and make the mistakes a
+            beginner actually makes &mdash; eleven of them, on purpose.</p>
+          <p class="goal">A first-time user <em>can</em> get from the cold page to a usable plan
+            unaided, and the error messages are unusually good. But only by luck: the very first
+            mistake a beginner makes produces no visible error at all.</p>
+          <dl>
+            <dt>Requests</dt><dd>73</dd>
+            <dt>Filed</dt><dd class="refs">2 &middot; 5 &middot; 10 &middot; 14</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="person">
+        <div class="monogram">TL</div>
+        <div>
+          <h3>TL &mdash; senior, handling it roughly</h3>
+          <p class="role">Catalog year 2023 &middot; working depth study &ldquo;Environmental policy&rdquo; &middot; empty plan worksheet</p>
+          <p class="goal"><b>Goal.</b> Edit the URL, paste odd text into every box, double-submit,
+            press Back after signing out, and reach for records that are not mine. Two questions on
+            every attempt: <em>did it hold</em>, and when it refused me, <em>could a human tell what
+            happened?</em></p>
+          <p class="goal">Eight search payloads, 13 query-string tampers, 13 reads of other people's
+            records, 12 foreign plan deletes, 17 redirect payloads at the wire level, four
+            wrong-method requests. One thing got through.</p>
+          <dl>
+            <dt>Requests</dt><dd>251</dd>
+            <dt>Filed</dt><dd class="refs">1 &middot; 4 &middot; 11 &middot; 12</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="person">
+        <div class="monogram">DW</div>
+        <div>
+          <h3>DW &mdash; academic advisor, fifteen minutes to prepare</h3>
+          <p class="role">Four advisees across three class years &middot; judged the tool as a professional who will be held responsible for what it tells a student</p>
+          <p class="goal"><b>Goal.</b> Four appointments this afternoon and a quarter of an hour to
+            prepare. Scan the advisee list, work out who needs attention most, open each record and
+            do real work on one of them &mdash; set a depth study, put a course in a worksheet
+            &mdash; without ever losing track of whose record is on screen.</p>
+          <p class="goal">Every write came back to advisor context, and every stated
+            open-requirement count reconciled. The hours figures did not: this participant would
+            not quote that number to a student.</p>
+          <dl>
+            <dt>Requests</dt><dd>194</dd>
+            <dt>Filed</dt><dd class="refs">4 &middot; 5 &middot; 11 &middot; 13</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="person">
+        <div class="monogram">MB<br>PR</div>
+        <div>
+          <h3>MB and PR &mdash; out of lane, on purpose</h3>
+          <p class="role">MB: an advisor with a single advisee. PR: a junior, catalog 2024&ndash;25, working depth study &ldquo;Medical anthropology&rdquo;, empty worksheet. Plus a third state with no session at all, for the sign-in form itself.</p>
+          <p class="goal"><b>Goal.</b> Both are legitimate users who keep straying &mdash; MB clicks
+            an id that is not his advisee's, PR pastes a URL a friend sent her. Two things at once:
+            that the lane holds and reveals nothing about who exists on the other side, and that a
+            legitimate user who hits that wall by accident is not simply dumped.</p>
+          <p class="goal">The boundary is airtight across every id pair, both methods, all three
+            viewer states. The page a human then reads is the stock server 404, and that is where
+            both of this session's findings are.</p>
+          <dl>
+            <dt>Requests</dt><dd>232</dd>
+            <dt>Filed</dt><dd class="refs">11 &middot; 12</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Findings</p>
+    <h2 class="sec">The register</h2>
+    <p class="lede">Fourteen findings, ordered by the order they should be fixed rather than the
+      order they were found. Severity is the reconciled level. Where a finding says it was verified,
+      the defect was reproduced against the code or the database directly, independently of the
+      participant who filed it.</p>
+
+    <div class="group">
+      <h3>Fix first</h3>
+
+      <div class="finding is-blocker">
+        <div class="num">1</div>
+        <div>
+          <h4>The same-site redirect guard can be escaped, sending a student off-site the instant they submit their password</h4>
+          <span class="where">app.py:149 &middot; _plan_return at app.py:263</span>
+          <p>The guard is a prefix test: starts with <code>/</code>, does not start with
+            <code>//</code>. Two strings pass it and still leave the origin. A tab as the second
+            character passes, and <code>redirect()</code> then strips it per the URL spec and emits
+            a protocol-relative URL, so <code>/&lt;TAB&gt;/example.com</code> becomes
+            <code>Location: //example.com</code>. A backslash passes too, and browsers resolve
+            <code>/\example.com</code> to an off-site address. A carriage return is a third case:
+            it fails safe, because the server refuses the header, but it is an unhandled 500
+            reachable with no session at all.</p>
+          <p>A crafted sign-in link is the worst possible placement for this: the password has
+            already been typed. One fix closes all three &mdash; parse the value and reject any
+            host, any backslash, any control character, instead of testing its prefix.</p>
+          <div class="chips">
+            <span class="chip blocker">Blocker</span>
+            <span class="chip fixed">Fixed &middot; regression test added</span>
+            <span class="chip who">TL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">2</div>
+        <div>
+          <h4>Clicking your one open requirement says nothing this term fits your phrase, one click after the same phrase matched 58 courses</h4>
+          <span class="where">app.py &mdash; matched computed after the filters run</span>
+          <p>&ldquo;58 courses fit&rdquo;, then click the open requirement, and the page reads
+            &ldquo;0 courses fit&rdquo; and <em>&ldquo;Nothing offered this term fits &lsquo;cognitive
+            science&rsquo;.&rdquo;</em> The 58 still fit; none of them close that requirement. The
+            flag that drives the sentence is set after both filters have run, so a filter that
+            empties the set is reported as the phrase having failed.</p>
+          <p>The page already carries the hidden count and can say the true thing. Found
+            independently by the senior and the freshman &mdash; the only finding two participants
+            reached by different routes &mdash; and it sits on the product's primary path: the link
+            from <em>what I owe</em> into <em>what closes it</em>.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span><span class="chip who">NH</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">3</div>
+        <div>
+          <h4>The ranker's first recommendation is a course the plan form refuses to accept</h4>
+          <span class="where">rank.py has no course-number filter &middot; plan.py:34 division_of()</span>
+          <p>A 600-level course ranked <em>first</em> for its own depth study, and adding it is
+            refused with &ldquo;655 is outside that range&rdquo;. 14 of 40 ranked rows were
+            unplannable, at positions 1, 3, 5 and 7. 1,276 of the 3,324 courses offered in Spring
+            2027 are numbered 500 or above &mdash; 38% of the candidate pool is graduate courses an
+            undergraduate cannot plan. Scoping the index to 100&ndash;499 fixes it in one place.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Numbers that contradict each other</h3>
+
+      <div class="finding is-major">
+        <div class="num">4</div>
+        <div>
+          <h4>&ldquo;N courses removed from the counts below&rdquo; does not reconcile with the counts below</h4>
+          <span class="where">templates/results.html:229 &middot; rank.py:148</span>
+          <p>Claims 7, counts fall by 5. Claims 20, fall 18. Claims 14, fall 12. Yet some
+            requirements reconcile exactly, so the line is right sometimes and over by a few at
+            others, with no way to tell which from the page. The filter runs on the flat result list
+            before the results are partitioned, so the number counts removals across all four
+            partitions while the page prints counts for only some. The phrasing is the specific
+            falsehood: it is a count of removals from the whole set, not from the counts below.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">TL</span><span class="chip who">DW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">5</div>
+        <div>
+          <h4>One target, two different numbers, same screen</h4>
+          <p>&ldquo;Depth-study plan &mdash; 4/15 upper&rdquo; sits beside &ldquo;Depth study hours
+            at 300/400 (approximate) 0/15&rdquo;. Elsewhere 3 against 0. One figure counts planned
+            intentions and the other earned credit, and no wording anywhere separates them;
+            &ldquo;Depth study hours 12/33&rdquo; never moved for seven planned hours. The advisor
+            said plainly they would not quote this figure to a student, which is the entire purpose
+            of the number.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">DW</span><span class="chip who">NH</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">6</div>
+        <div>
+          <h4>&ldquo;Showing 40 of 65&rdquo;, with no way to see the other 25</h4>
+          <p>The display limit is applied after ranking, deliberately, so the counts can state what
+            exists rather than what is shown. But there is no pagination: the list stops
+            alphabetically partway through, and 25 courses that close the student's only open
+            requirement cannot be reached at all. The one link the page offers drops the filter.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">7</div>
+        <div>
+          <h4>The number of courses closing a requirement changes with the phrase you typed</h4>
+          <p>65, 64, 62 and 58 for the same requirement under four different phrases. If the count
+            means &ldquo;courses that close this&rdquo;, the search phrase should not move it.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">8</div>
+        <div>
+          <h4>Two pages describe the same ordering two different ways</h4>
+          <p>The same 40 rows in the same order are &ldquo;in order of how much it closes&rdquo; on
+            one page and &ldquo;the order is relevance and nothing else&rdquo; on the other.
+            Observed behaviour falsifies the first.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">9</div>
+        <div>
+          <h4>&ldquo;Strong match to your phrase&rdquo; is applied to almost everything</h4>
+          <p>219 of 248 ranked rows carry the label, across scores from 1.00 down to 0.29. A
+            political-science methods course is row 10 for &ldquo;Cognitive Science&rdquo;, on the
+            word &ldquo;Science&rdquo;. A label nearly every row earns tells the reader nothing, and
+            on screen it is worse than in markup: seven consecutive rows scoring 1.00 down to 0.64
+            all read &ldquo;strong match&rdquo;.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">JR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Error paths and chrome</h3>
+
+      <div class="finding is-major">
+        <div class="num">10</div>
+        <div>
+          <h4>The first mistake a new student makes is invisible</h4>
+          <span class="where">templates/results.html:351 &mdash; panel opens only if planned or plan_errors</span>
+          <p>On an <em>empty</em> plan, a rejected add produces no visible error. The message is in
+            the HTML, but the plan panel opens only when something is already planned or a non-box
+            error exists, and every add rejection flashes to a channel read one level deeper &mdash;
+            so with nothing planned yet the message renders inside two closed disclosures. The page
+            reloads, the panel shuts, the summary still reads 0, and the Add button looks broken.
+            Plan one course and the same error is visible.</p>
+          <p><b>Narrowed by the browser pass.</b> The repro originally filed &mdash; a 100-level
+            course in the Upper box &mdash; never reaches the server in a real browser, because the
+            field carries a pattern and Chrome blocks the submit. The live route is the <em>hours</em>
+            field, which has no pattern: <code>PY 301</code> with hours <code>three</code>
+            reproduces it exactly. Confirmed in the DOM, with the inner box reopened, the outer
+            panel closed, and the message present and unrendered.</p>
+          <p>Worth weighting above its severity. The validation messages are the best-written thing
+            in the product &mdash; <em>&ldquo;That one is 164.&rdquo;</em>,
+            <em>&ldquo;Got &lsquo;three&rsquo;.&rdquo;</em> &mdash; and the one moment a beginner
+            most needs them is the one moment they cannot see them.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">NH</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">11</div>
+        <div>
+          <h4>Every refusal is the stock server error page</h4>
+          <span class="where">no errorhandler in app.py &middot; no error template among the four</span>
+          <p>Refusal-by-404 is the deliberate design, which makes this the most frequently reached
+            page in the entire authorisation model. It has no stylesheet, no app chrome, no mention
+            of Course Navigator, no link back, and no indication that the session is still live. It
+            is. Nothing says so. An advisor who mis-clicks reads it as a crash or a logout, and the
+            405s are the same. On screen the stock white page lands in the middle of a dark crimson
+            product, reading unmistakably as a crash.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed &middot; error.html added</span>
+            <span class="chip who">MB/PR</span><span class="chip who">TL</span><span class="chip who">DW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">12</div>
+        <div>
+          <h4>Signing in through a link to a forbidden record dead-ends the sign-in itself</h4>
+          <span class="where">app.py:149 &mdash; next validated for same-site, never for viewable</span>
+          <p>A shared link to a record you may not see returns 401 and offers to bring you back
+            after sign-in. Correct credentials, a redirect, and then a blank 404. The user
+            <em>is</em> signed in and cannot tell; the only text on screen tells them to check
+            their spelling, so the obvious next move is retyping a password that just worked.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">MB/PR</span><span class="chip who">TL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-major">
+        <div class="num">13</div>
+        <div>
+          <h4>An advisor can lose their advisor context without being told</h4>
+          <p>The plain student route, opened by the advisor, renders the student's name and role in
+            the same header that says the advisor is signed in &mdash; with no acting-as strip, no
+            link back to the advisee list, and an identical page title on both URLs. Its three edit
+            forms carry a return path to the student view where the advisor-context page carries the
+            advisor path, so the same save either keeps or silently drops advisor context depending
+            on which of two near-identical pages you happened to be on.</p>
+          <div class="chips">
+            <span class="chip major">Major</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">DW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="finding is-minor">
+        <div class="num">14</div>
+        <div>
+          <h4>Nothing ever says what a depth study is</h4>
+          <p>Five mentions on the signed-in page, zero definitions, no help link. The cold page is
+            otherwise genuinely legible &mdash; &ldquo;not recorded&rdquo;, &ldquo;Nothing planned
+            yet&rdquo;, &ldquo;Not started&rdquo;, no blank cells &mdash; but the central concept of
+            the product is never explained to the person being asked to supply one. Filed minor;
+            structurally it is the largest gap a first-time user meets.</p>
+          <div class="chips">
+            <span class="chip minor">Minor</span>
+            <span class="chip fixed">Fixed</span>
+            <span class="chip who">NH</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Negative results</p>
+    <h2 class="sec">What held up</h2>
+    <p class="lede">The headline is not a defect. Roughly forty out-of-lane reads and writes were
+      attempted across two sessions, and every one was refused with nothing leaked about who exists
+      on the other side.</p>
+    <div class="held">
+      <div>
+        <h4>Record scoping</h4>
+        <p>Both ids in the advisor-and-student pair are checked independently: an advisor's own id
+          paired with another advisor's advisee is refused exactly like a wholly foreign pair. Every
+          out-of-lane write was refused before touching the database.</p>
+      </div>
+      <div>
+        <h4>No existence oracle</h4>
+        <p>All refusals identical to the byte &mdash; 207 bytes, same hash &mdash; whether the
+          record is real-but-forbidden or absent. Sign-in gives one byte-identical failure page for
+          ten different failure shapes, and the real-versus-fake username timing gap was 4ms with
+          fully overlapping ranges over 12 interleaved tries.</p>
+      </div>
+      <div>
+        <h4>No unescaped reflection</h4>
+        <p>Nowhere, including a script tag and an image-onerror payload echoed back into the search
+          box and stored as a depth-study label.</p>
+      </div>
+      <div>
+        <h4>Session edges</h4>
+        <p>No-store and vary-on-cookie on signed-in pages; after sign-out, a record URL and a
+          search URL both return the sign-in page rather than the record.</p>
+      </div>
+      <div>
+        <h4>A copied URL really is the page</h4>
+        <p>Copied search and advisor-context URLs reproduce byte-identical pages in a second
+          session, including a cold deep link that survives sign-in with its query string intact.</p>
+      </div>
+      <div>
+        <h4>Open counts reconcile</h4>
+        <p>Every stated open-requirement count matched the requirements rendered beside it, on all
+          four advisees (1/1, 7/7, 3/3, 9/9), and one reconciled three ways. The
+          <em>requirement</em> arithmetic is sound. It is the hours and filter arithmetic that is
+          not.</p>
+      </div>
+      <div>
+        <h4>State carried twice</h4>
+        <p>No truncation of any course code or title, and every state carried by a glyph
+          <em>and</em> a word, with the glyph hidden from assistive technology.</p>
+      </div>
+      <div>
+        <h4>Validation wording, where visible</h4>
+        <p>Six distinct messages, each quoting the offending value, with the correct disclosure
+          reopened and the 120-character boundary exact.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Review</p>
+    <h2 class="sec">Corrections to the participants' own findings</h2>
+    <p class="lede">Three conclusions did not survive checking. They are recorded here rather than
+      quietly dropped, because the half of each that <em>is</em> real still needs fixing.</p>
+
+    <div class="note">
+      <h4>&ldquo;The plan looks course codes up, so accepting an unknown code is inconsistent.&rdquo; &mdash; downgraded</h4>
+      <p>The inference was that because a real code in the wrong box is refused by name, the
+        catalogue must be consulted. It is not: the division is derived from the course number
+        arithmetically, and the catalogue only ever fills in a <em>blank</em> title or hours.
+        Accepting an unknown code is deliberate, so a student can plan against a different catalog
+        year than the one term this database holds. The legitimate half survives: nothing tells you
+        <code>PS 101</code> was a typo for <code>PY 101</code>, and its hours silently count toward
+        progress. A &ldquo;not in this term's catalogue&rdquo; marker would close it without
+        rejecting anything.</p>
+    </div>
+    <div class="note">
+      <h4>A stale or satisfied requirement code in the URL being ignored in silence &mdash; reconciled to minor</h4>
+      <p>Filed major by one participant and lower by another. It is documented design: an unknown or
+        satisfied code filters nothing, and the template does not claim it did. The user-facing half
+        is still real &mdash; a stale bookmark reads as a working filter, and the page could say so
+        in a line.</p>
+    </div>
+    <div class="note">
+      <h4>&ldquo;A foreign plan-delete returned a redirect, not a refusal.&rdquo; &mdash; not a defect</h4>
+      <p>Filed as a blocker and retracted by the participant a moment later. The delete affects
+        nothing and flashes &ldquo;That course is not in the plan.&rdquo; &mdash; reporting a
+        refusal rather than a success that did not happen, which is the better design.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Sixth pass</p>
+    <h2 class="sec">What only a browser could see</h2>
+    <p class="lede">All six rendered defects from the design handoff are fixed, and two findings
+      changed as a result of this pass: one was over-stated by the HTTP testing, one got sharper.
+      That is the argument for doing both kinds of testing rather than either.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Measured</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Page-height model</td><td>Footer bottom <b class="mono">1673px</b>, document scroll height <b class="mono">1673px</b> &mdash; the footer ends exactly where the document ends, with nothing after it.</td></tr>
+          <tr><td>Container widths</td><td><code>main</code> exactly <b class="mono">1232px</b> (77rem) and the content column exactly <b class="mono">928px</b> (58rem). Both design-system tokens finally used as specified.</td></tr>
+          <tr><td>Contrast, dark theme</td><td>140 leaf text elements measured, none unresolvable, <b>zero AA failures</b>.</td></tr>
+          <tr><td>Contrast, light theme</td><td><b>Zero AA failures.</b> Both traps the handoff named were avoided.</td></tr>
+          <tr><td>Horizontal overflow</td><td>None at 1440px or 2560px, in either theme.</td></tr>
+          <tr><td>Chrome and hierarchy</td><td>The two competing full-width bars are differentiated; the search carries clear primary weight; panels read solidly against the photograph; the requirements panel opens on arrival.</td></tr>
+          <tr><td>Findings worse on screen than in markup</td><td>3, 6, 9, 11 and 13. The top three results for a sophomore are 600-level graduate courses, and the stock white 404 lands mid-product as an apparent crash.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Housekeeping</p>
+    <h2 class="sec">Residue, and what this run did not cover</h2>
+    <p>Every participant restored its own record, and that is checkable rather than asserted:
+      planned-course rows and all five depth-study labels are identical to the pre-test snapshot,
+      and the working tree matches the session start plus this new testing directory. No application
+      file was modified by any participant, and the 500s in the server log were all provoked
+      deliberately and all trace to finding 1.</p>
+    <div class="note">
+      <h4>One thing is not restored</h4>
+      <p>The testing left 177 search-request rows, and that table feeds the search box's
+        placeholder &mdash; the student's three most recent phrases. One student's placeholder now
+        reads &ldquo;medical anthropology, medical anthropology of the body, spreadsheet
+        macros&rdquo;. The junk is recoverable with a single delete above the pre-test maximum id,
+        but it is demo data and the call belongs to the repo owner, so it has been left in place and
+        flagged instead.</p>
+    </div>
+    <p><b>Still not covered.</b> No narrow-viewport or mobile pass &mdash; Chrome refused to resize
+      below the maximized window, so 1440px was measured in a same-origin iframe. No keyboard-only
+      traversal, no screen-reader pass, no reduced-motion check of the scroll-driven animations, and
+      no print styles.</p>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b>Evidence.</b> Five timestamped session logs, five per-participant reports, the browser
+      pass and the server's own access and traceback log, all under
+      <code>docs/user-testing/</code>. Protocol and rerun instructions are in that directory's
+      README.</p>
+    <p>Course Navigator &middot; user testing, 1 December 2026 &middot; participants anonymised to
+      initials; persona descriptions are as given to each session.</p>
+  </div>
+</footer>

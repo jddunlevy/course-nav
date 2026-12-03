@@ -138,9 +138,18 @@ def main():
     acting_head = acting[acting.find("<header"):acting.find("</header>") + 9]
     passed &= check("AC4 acting-as still names the signed-in advisor",
                     advisor_u["display_name"] in acting_head, True)
-    passed &= check("AC4 the signed-out state exists on the sign-in page",
-                    "not signed in" in appmod.app.test_client().get(
-                        "/signin").get_data(as_text=True), True)
+    # The sign-in page used to carry a literal "not signed in" line under the
+    # card. It was removed -- on a page whose whole content is a sign-in form,
+    # stating that nobody is signed in is the one thing the reader can already
+    # see. What UX-DR5 actually needs out of this state is the inverse: the
+    # page must name no user and offer no signed-in chrome.
+    signed_out_page = appmod.app.test_client().get("/signin").get_data(as_text=True)
+    passed &= check("AC4 the sign-in page names no signed-in user",
+                    "Signed in as" in signed_out_page, False)
+    passed &= check("AC4 and carries no sign-out control",
+                    'action="/signout"' in signed_out_page, False)
+    passed &= check("AC4 and is the sign-in form",
+                    'name="password"' in signed_out_page, True)
 
     # ---- AC 5: no usable secret, no boot -----------------------------------
     # In a subprocess: the in-process check already passed at import time.
